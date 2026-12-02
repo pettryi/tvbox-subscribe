@@ -59,6 +59,8 @@ jobs:
           echo "" >> "$GITHUB_STEP_SUMMARY"
           if [ -f output/status.md ]; then
             cat output/status.md >> "$GITHUB_STEP_SUMMARY"
+            # 同时打印到日志，方便后续从公开运行记录里按耗时/类型调参
+            cat output/status.md
           else
             echo "> 未生成报告文件（脚本可能在报告写出前失败）。" >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -71,11 +73,11 @@ jobs:
           python -c 'import json,sys; d=json.load(open("output/subscribe_all.json",encoding="utf-8")); n=len(d["sites"]); print("全量订阅站点数:", n); sys.exit(1 if n==0 else 0)'
           git config user.name "subscribe-bot"
           git config user.email "subscribe-bot@users.noreply.github.com"
-          git add output/subscribe.json output/subscribe_all.json
+          git add output/subscribe.json output/subscribe_all.json output/status.json
           if git diff --cached --quiet; then
             echo "订阅无变化，跳过提交"
           else
-            git commit -m "chore: 自动更新订阅(主订阅Top N + 全量)"
+            git commit -m "chore: 自动更新订阅(Top N 按测活结果过滤 + 全量 + 测活摘要)"
             git push origin HEAD:main
           fi
 
