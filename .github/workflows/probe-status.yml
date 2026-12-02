@@ -1,0 +1,65 @@
+name: 测活状态 JSON
+
+# 只跑测活并产出 output/status.json，不提交、不改动线上订阅。
+# 默认每天北京时间 10:00 自动跑；也可在 Actions 页手动 Run workflow。
+# 另：向 main 推送 trigger-probe.txt 会自动跑一次（方便无网页权限时触发）。
+on:
+  schedule:
+    - cron: '0 2 * * *'   # UTC 02:00 = 北京时间 10:00，避开主订阅 08:00 的任务
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'trigger-probe.txt'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # 真实源只通过 Secret 注入，不进仓库
+      - name: 注入真实源
+        env:
+          SOURCES_B64: ${{ secrets.SOURCES_B64 }}
+        run: |
+          if [ -z "$SOURCES_B64" ]; then
+            echo "ERROR: 未配置 SOURCES_B64，请到 Settings -> Secrets and variables -> Actions 添加。"
+            exit 1
+          fi
+          echo "$SOURCES_B64" | base64 -d > sources.txt
+          echo "sources.txt 行数: $(wc -l < sources.txt)"
+
+      - name: 运行测活
+        run: python main.py
+
+      # 把关键数字直接显示在 Actions 运行页，不用下载也能看
+      - name: 输出摘要
+        if: always()
+        run: |
+          python status_summary.py >> "$GITHUB_STEP_SUMMARY"
+
+      # status.json 作为运行产物，点开即可下载
+      - name: 上传 status.json
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: status-json-${{ github.run_number }}
+          path: |
+            output/status.json
+            output/status.md
+          if-no-files-found: warn
