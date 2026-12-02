@@ -107,13 +107,13 @@ sources.txt 行数: 45
 
 | 订阅 | 说明 | 地址（pettry 仓库示例） |
 | --- | --- | --- |
-| **主订阅（推荐）** | 按接入速度从高到低排序，只保留最快的 **60 个**站点（数量可在 `config.json` 的 `main_top_n` 修改）；打开流畅不卡死 | `https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/subscribe.json` |
+| **主订阅（推荐）** | 按本次测活结果筛选：影视仓可见的真视频优先，剔除响应超过 `main_max_latency_ms`(默认 3000ms) 的站，再取最快的 **60 个**（`main_top_n` 可改）；打开流畅不卡死 | `https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/subscribe.json` |
 | **全量订阅** | 全部通过测活的站点，同样按速度排序，站点多、内容丰富但加载较慢 | `https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/subscribe_all.json` |
 | **成人订阅** | 独立仓库，仅 `subscribe.json`，站点名已脱敏为 `1BJ` | `https://raw.githubusercontent.com/pettryi/tvbox-subscribe-adult/main/subscribe.json` |
 
 把想要的那个链接填进影视仓的「配置地址」即可。
 
-**速度排序规则**：每天定时对所有站点重新测活并记录响应耗时，按「拿到真实视频 → 空结果 → 爬虫源未测内容」分层、同层按耗时从小到大排序。主订阅取排在最前的 60 个；完整排行可在每次运行的 Summary 报告里查看。
+**速度排序与筛选规则**：每天定时对所有站点重新测活并记录响应耗时，按「拿到真实视频 → 空结果 → 爬虫源未测内容」分层、同层按耗时从小到大排序。主订阅只取 `main_min_probe_kind=vod`（真正拿到视频）且耗时不超过 `main_max_latency_ms` 的站，最多 60 个；若过滤后一个站都没有，会自动回退到全部存活站，避免订阅被清空。完整排行和耗时分位数见每次运行提交的 `output/status.json` 与 Summary 报告。
 
 > 想订阅全部站点就用全量订阅；日常流畅使用用主订阅。两份地址由同一份数据每天自动更新。
 
@@ -159,11 +159,14 @@ sources.txt 行数: 45
 | 开关 | 默认 | 说明 |
 |---|---|---|
 | `content_check` | `true` | 总开关。设为 `false` 回退到旧的"只看能否返回"逻辑 |
-| `content_strict` | `false` | 严格模式。设为 `true` 时连"标准空结果"也判失效 |
-| `allow_empty_result` | `true` | 是否把"标准 CMS 空结果"算作有效源 |
+| `content_strict` | `true` | 严格模式。设为 `true` 时连"标准空结果"也判失效 |
+| `allow_empty_result` | `false` | 是否把"标准 CMS 空结果"算作有效源；当前只保留真视频站 |
 | `invalid_keywords` | 见配置 | 命中即判失效的页面特征词（错误页/验证码等），可自行增删 |
+| `keyword` / `probe_keywords` | `电影` / `动作,国产,综艺` | 搜索兜底关键词，按顺序尝试；不再用无意义的 `test` 占位 |
+| `main_min_probe_kind` | `vod` | 主订阅只收真正拿到视频的站；留空则允许空结果/爬虫站进主订阅 |
+| `main_max_latency_ms` | `3000` | 主订阅剔除响应超过该耗时的站；设为 `0` 关闭 |
 
-> 说明：搜索关键词默认是 `test`。很多视频源库里没有这个词，会返回**合法的空结果**——这类源本身是好的，默认算作有效。如果你想只保留"能搜出实际视频"的源，把 `content_strict` 设为 `true` 即可。
+> 说明：影视仓首页可见性由 `home_list_check` 用列表接口单独验证，搜索只是兜底。测活摘要（总数、耗时 p50/p90、主订阅各层数量、入选排行）会提交到 `output/status.json`，下次调参直接看这份数据即可。
 
 ---
 
@@ -171,13 +174,15 @@ sources.txt 行数: 45
 
 | 文件 | 作用 |
 |---|---|
-| `.github/workflows/subscribe.yml` | 定时任务配置（核心） |
+| `.github/workflows/subscribe.yml` | 定时任务配置（核心，更新订阅） |
+| `.github/workflows/probe-status.yml` | 只跑测活并产出 `status.json` 的独立任务，结果作为 artifact 下载，不改线上订阅 |
 | `main.py` | 抓取、测活、去重、分流的主程序 |
 | `config.json` | 运行参数（超时、并发、成人处理等） |
 | `sources.txt` | 空占位模板，真实源通过 Secrets 注入 |
 | `真实源BASE64-填Secrets用.txt` | 真实源的 Base64，**仅用于填 Secrets，不要上传仓库**（已在 .gitignore 排除） |
 | `output/subscribe.json` | 主订阅（Top 60），按接入速度排序的最快 60 站，影视仓填此地址流畅不卡；由定时任务自动更新 |
 | `output/subscribe_all.json` | 全量订阅，全部存活站按速度排序；站点多但加载较慢，按需选用 |
+| `output/status.json` | 机器可读测活摘要（耗时分位数、各层数量、主订阅排行），用于按真实结果调 Top N 和阈值 |
 | `check.py` / `web_check.py` | 本地手动测活工具 |
 | `discover.py` | 从种子渠道发现新候选源 |
 
