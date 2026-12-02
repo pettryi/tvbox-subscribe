@@ -35,12 +35,19 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULTS = {
     "sources_file": "sources.txt",
     "sources": [],
-    "keyword": "test",
-    "timeout": 8,
-    "workers": 12,
+    "keyword": "电影",
+    "timeout": 6,
+    "workers": 16,
     "retries": 1,
     "output": "output/subscribe.json",
+    "all_output": "output/subscribe_all.json",
     "status": "output/status.md",
+    "status_json": "output/status.json",
+    # 主订阅只留测活结果更好的站：默认只收真视频(vod)且耗时不超过 3 秒
+    "main_top_n": 60,
+    "main_exclude_spider": True,
+    "main_min_probe_kind": "vod",
+    "main_max_latency_ms": 3000,
     "keep_lives": True,
     "keep_parses": True,
     "min_sites": 1,
@@ -91,9 +98,14 @@ DEFAULTS = {
     "content_check": True,
     # 严格模式：只认含视频条目字段(vod_id/vod_name/name+url...)的 JSON/XML；
     #           关闭时，标准 CMS 空结果(list:[] + code/recordcount)也算有效
-    "content_strict": False,
+    "content_strict": True,
     # 允许"标准 CMS 空结果"（搜索无匹配但源本身正常）。content_strict=False 时生效
-    "allow_empty_result": True,
+    # 默认关闭：主订阅只保留真正能列出/搜出视频的站。
+    "allow_empty_result": False,
+    # 搜索兜底关键词。按顺序尝试，test 之类无意义词会浪费一次探测名额。
+    "probe_keywords": ["动作", "国产", "综艺"],
+    "probe_keyword_limit": 3,
+    "probe_scheme_fallback": True,
     # 无效页面特征词：命中即判失效（错误页/验证码/登录墙/空壳提示）
     "invalid_keywords": [
         "403 forbidden", "404 not found", "access denied", "forbidden",
@@ -1085,16 +1097,37 @@ def _has_spider_dependency(site):
 def pick_main_sites(alive_sites, cfg, include_adult=False):
     """从全部存活站里选出主订阅候选。
 
-    先按 main_rank_key 分层排序（影视仓可见站优先），再取前 main_top_n 个。
-    存活站不足 top_n 时有多少取多少。默认只在非成人站中选（成人单独订阅）。
+    先按 main_rank_key 分层排序（影视仓可见站优先），再按本次测活结果过滤：
+      - main_min_probe_kind: 只保留指定测活类型（默认 vod，即真正拿到视频的站）
+      - main_max_latency_ms: 剔除响应过慢的站（默认 3000ms）
+    最后取前 main_top_n 个。存活站不足 top_n 时有多少取多少。
     main_exclude_spider=true 时排除依赖 spider 解析包的站（影视仓多为空主页）。
+    若按测活结果过滤后候选为 0，自动回退到未过滤池，避免主订阅被清空。
     返回 (完整分层排序列表, Top N 列表)，均为站点对象引用（尚未清理内部字段）。
     """
     top_n = int(cfg.get("main_top_n", 60) or 0)
     pool = [s for s in alive_sites if include_adult or not s.get("_adult")]
     if cfg.get("main_exclude_spider", True):
         pool = [s for s in pool if not _has_spider_dependency(s)]
-    ranked = sorted(pool, key=main_rank_key)
+    ranked_all = sorted(pool, key=main_rank_key)
+
+    min_kind = str(cfg.get("main_min_probe_kind", "") or "").strip().lower()
+    max_latency = int(cfg.get("main_max_latency_ms", 0) or 0)
+    ranked = ranked_all
+    if min_kind or max_latency > 0:
+        filtered = []
+        for s in ranked_all:
+            kind = str(s.get("_probe_kind", "") or "").lower()
+            lat = int(s.get("_latency_ms", 0) or 0)
+            if min_kind and kind != min_kind:
+                continue
+            if max_latency > 0 and lat > max_latency:
+                continue
+            filtered.append(s)
+        if filtered:
+            ranked = filtered
+        else:
+            log("警告：按测活结果过滤后主订阅候选为 0，已回退到全部存活站")
     return ranked, (ranked[:top_n] if top_n > 0 else list(ranked))
 
 
@@ -1448,6 +1481,66 @@ def main():
         report.append("| %s | %s | %s | %s | %s |" % (
             "存活" if ok else "失效", md_cell(disp), md_cell(api), md_cell(src), md_cell(why)))
 
+    # 机器可读测活摘要：必须在 merge_subscription 清理站点内部字段之前生成
+    if cfg.get("status_json"):
+        lats = sorted(int(s.get("_latency_ms", 0) or 0) for s in alive)
+
+        def _pct(p):
+            if not lats:
+                return 0
+            i = min(len(lats) - 1, max(0, int(round((len(lats) - 1) * p))))
+            return lats[i]
+
+        stats = {
+            "updated": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "totals": {
+                "candidate_roots": len(sources),
+                "expanded_sites": total,
+                "alive": len(alive),
+                "normal_alive": len(normal_alive),
+                "adult_all": len(adult_all_details),
+                "adult_alive": len(adult_alive_details),
+                "crawler_alive": len(crawler_alive),
+                "crawler_restored": len(crawler_restored),
+            },
+            "main": {
+                "top_n": top_n,
+                "selected": len(main_selected),
+                "visible_vod": n_visible,
+                "search_vod": n_vod,
+                "empty": n_empty,
+                "crawler": n_crawler,
+                "home_visible_pool": len(home_pool),
+                "excluded_spider": excluded_spider,
+                "filters": {
+                    "min_probe_kind": cfg.get("main_min_probe_kind", ""),
+                    "max_latency_ms": int(cfg.get("main_max_latency_ms", 0) or 0),
+                },
+            },
+            "latency_ms": {
+                "p50": _pct(0.50),
+                "p90": _pct(0.90),
+                "max": lats[-1] if lats else 0,
+                "under_1s": sum(1 for x in lats if x < 1000),
+                "under_3s": sum(1 for x in lats if x < 3000),
+                "over_3s": sum(1 for x in lats if x >= 3000),
+            },
+            "rank": [],
+        }
+        for s in main_selected:
+            stats["rank"].append({
+                "name": mark_adult_name(s.get("name", "?"), cfg) if s.get("_adult") else s.get("name", "?"),
+                "latency_ms": int(s.get("_latency_ms", 0) or 0),
+                "kind": s.get("_probe_kind", ""),
+                "home_visible": bool(s.get("_home_visible")),
+            })
+        sp = cfg["status_json"]
+        sp = sp if os.path.isabs(sp) else os.path.join(BASE_DIR, sp)
+        os.makedirs(os.path.dirname(sp), exist_ok=True)
+        with open(sp, "w", encoding="utf-8") as f:
+            json.dump(stats, f, ensure_ascii=False, indent=2)
+        log("已写出测活摘要: %s" % cfg["status_json"])
+
     # 3) 生成订阅（主订阅Top N + 全量订阅 + 成人订阅）
     subscription, full_subscription, adult_subscription, adult_alive = merge_subscription(leaves, alive, cfg)
     placement = adult_placement(cfg) if amode == "mark" else "exclude"
@@ -1461,6 +1554,7 @@ def main():
     }[placement]
     report.insert(3, "- 成人站点去向: %s（共 %d 个存活）" % (place_desc, adult_alive))
     report.insert(4, "- 订阅文件: 主订阅(Top N) %s；全量订阅 %s" % (cfg["output"], all_path))
+
     write_output(cfg, subscription, report, adult_subscription, full_subscription)
     log("完成。")
     return 0 if alive else 2
