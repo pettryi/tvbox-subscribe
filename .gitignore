@@ -18,5 +18,9 @@ __pycache__/
 cache/
 *.log
 
+# ===== 本地测活产物（不提交） =====
+local_probe_result.*
+local_probe_ranked.*
+
 # ===== Git =====
 .git/
