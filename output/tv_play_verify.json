@@ -1,0 +1,183 @@
+{
+  "updated": "2026-12-10 18:26:05",
+  "checked": 20,
+  "summary": {
+    "URLError: <urlopen error Tunnel connection failed: 502 Bad Gateway>": 2,
+    "可播": 13,
+    "存疑": 4,
+    "HTTPError: HTTP Error 404: Not Found": 1
+  },
+  "results": [
+    {
+      "name": "💝分享猫眼",
+      "url": "https://play.maoyanplay.top/20261126/Uuq9KP5Z/index.m3u8",
+      "stage": "FAIL",
+      "verdict": "URLError: <urlopen error Tunnel connection failed: 502 Bad Gateway>"
+    },
+    {
+      "name": "最大资源┃刺桐",
+      "url": "https://v13.zuidazym3u8.com/yyv13/202608/12/WMpkP2XYrH27/video/index.m3u8",
+      "stage": "TS分片",
+      "verdict": "可播",
+      "seg_bytes": 753504,
+      "content_type": "video/mp2t",
+      "aes_key": false
+    },
+    {
+      "name": "无尽资源┃刺桐",
+      "url": "https://v9.ppqrrs.com/wjv9/202612/10/04kTcBW11490/video/index.m3u8",
+      "stage": "TS分片",
+      "verdict": "可播",
+      "seg_bytes": 172584,
+      "content_type": "video/mp2t",
+      "aes_key": false
+    },
+    {
+      "name": "丫丫资源┃刺桐",
+      "url": "https://v15.rstuuv.com/yyv15/202612/09/bVQWfwnCXc20/video/index.m3u8",
+      "stage": "TS分片",
+      "verdict": "可播",
+      "seg_bytes": 680560,
+      "content_type": "video/mp2t",
+      "aes_key": false
+    },
+    {
+      "name": "闪电资源(切)",
+      "url": "https://v15.qqqrst.com/yyv15/202612/09/bVQWfwnCXc20/video/index.m3u8",
+      "stage": "TS分片",
+      "verdict": "可播",
+      "seg_bytes": 680560,
+      "content_type": "video/mp2t",
+      "aes_key": false
+    },
+    {
+      "name": "💖分享卫士",
+      "url": "https://vod1.maowushi.com/20261209/jCZHUeWP/index.m3u8",
+      "stage": "AES加密分片",
+      "verdict": "可播",
+      "seg_bytes": 313600,
+      "content_type": "application/octet-stream",
+      "aes_key": true
+    },
+    {
+      "name": "👖裤佬丨4K丨采集",
+      "url": "https://v13.wsyzym3u8.com/202604/02/S5pqEULJcc27/video/index.m3u8",
+      "stage": "TS分片",
+      "verdict": "可播",
+      "seg_bytes": 94188,
+      "content_type": "video/mp2t",
+      "aes_key": false
+    },
+    {
+      "name": "影视 | 天涯",
+      "url": "https://tyyszywvod2.com/videos/202610/08/6ac70f6db86465f47d7e82ca/9a940g/index.m3u8",
+      "stage": "TS分片",
+      "verdict": "可播",
+      "seg_bytes": 245152,
+      "content_type": "video/mp2t",
+      "aes_key": false
+    },
+    {
+      "name": "❤光速资源",
+      "url": "https://v.gsuus.com/play/elYxOKJa/index.m3u8",
+      "stage": "未知分片",
+      "verdict": "存疑",
+      "seg_bytes": 958816,
+      "content_type": "video/mp2t",
+      "aes_key": false
+    },
+    {
+      "name": "🕹️淘片┃采集",
+      "url": "https://sd8.taopianplay1.com:43333/c56b1bc09da3/HD/2026-09-18/15/be3dcf758676/5b47b950e78f/playlist.m3u8$$$第1集$https",
+      "stage": "FAIL",
+      "verdict": "HTTPError: HTTP Error 404: Not Found"
+    },
+    {
+      "name": "魔都动漫┃刺桐",
+      "url": "https://play.modujx17.com/20261207/mIggsilh/index.m3u8",
+      "stage": "TS分片",
+      "verdict": "可播",
+      "seg_bytes": 332196,
+      "content_type": "application/octet-stream",
+      "aes_key": true
+    },
+    {
+      "name": "百度",
+      "url": "https://b3.bdzybf22.com/videos/202610/08/6ac6fb0613f8cfc0dd5661b9/4fdg47/index.m3u8",
+      "stage": "未知分片",
+      "verdict": "存疑",
+      "seg_bytes": 296551,
+      "content_type": "image/jpeg",
+      "aes_key": false
+    },
+    {
+      "name": "OK资源┃刺桐",
+      "url": "https://v3.yaaabc.com/yyv3/202309/23/KgJbyKKV3G2/video/index.m3u8",
+      "stage": "TS分片",
+      "verdict": "可播",
+      "seg_bytes": 174088,
+      "content_type": "video/mp2t",
+      "aes_key": false
+    },
+    {
+      "name": "牛牛资源┃刺桐",
+      "url": "https://v15.gghijk.com/yyv15/202612/09/bVQWfwnCXc20/video/index.m3u8",
+      "stage": "TS分片",
+      "verdict": "可播",
+      "seg_bytes": 680560,
+      "content_type": "video/mp2t",
+      "aes_key": false
+    },
+    {
+      "name": "👖裤佬丨爬虫丨影视",
+      "url": "https://vv.jisuzyv.com/play/e31YMvOb/index.m3u8",
+      "stage": "未知分片",
+      "verdict": "存疑",
+      "seg_bytes": 519072,
+      "content_type": "video/mp2t",
+      "aes_key": false
+    },
+    {
+      "name": "茅台资源┃刺桐",
+      "url": "https://vodcnd16.tix8opu.cn/20261203/JZM6lRIk/index.m3u8",
+      "stage": "FAIL",
+      "verdict": "URLError: <urlopen error Tunnel connection failed: 502 Bad Gateway>"
+    },
+    {
+      "name": "👖裤佬丨iQiYi丨影视",
+      "url": "https://play.ly166.com:65/videos/20250125/6794973d3c22a15ebaf0c2c3/11f4cc/index.m3u8",
+      "stage": "未知分片",
+      "verdict": "存疑",
+      "seg_bytes": 513421,
+      "content_type": "image/png",
+      "aes_key": false
+    },
+    {
+      "name": "❤ckzy",
+      "url": "https://ckzy3.com/20260925/a7eedf0c51e37bfa/index.m3u8",
+      "stage": "TS分片",
+      "verdict": "可播",
+      "seg_bytes": 247032,
+      "content_type": "image/jpeg",
+      "aes_key": false
+    },
+    {
+      "name": "影视 • 星光4K[直连]",
+      "url": "https://v.lz15uu.com/20260611/14271_1fd1093e/index.m3u8",
+      "stage": "TS分片",
+      "verdict": "可播",
+      "seg_bytes": 1416768,
+      "content_type": "video/mp2t",
+      "aes_key": false
+    },
+    {
+      "name": "👑新版：link3.cc/2150",
+      "url": "https://v.fengbao14.com/video/kuaizishangdexingqiu/2849d7830e49/index.m3u8",
+      "stage": "TS分片",
+      "verdict": "可播",
+      "seg_bytes": 1847288,
+      "content_type": "video/mp2t",
+      "aes_key": false
+    }
+  ]
+}
