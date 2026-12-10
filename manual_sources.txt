@@ -36,6 +36,3 @@ http://www.英格里希嗷呜.top/tv
 https://www.ls660.com/TV/chabeihu.json
 https://u2.fukit.cn/CoxF8h4IP
 http://ztha.top/TVBox/GYCK.json
-
-# ↓↓↓ 触发标记行（仅用于本地手动触发 Actions 重跑，内容无意义，可忽略）↓↓↓
-# trigger: 2026-12-11T00:20+08:00
