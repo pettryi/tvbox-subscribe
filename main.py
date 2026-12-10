@@ -71,6 +71,8 @@ DEFAULTS = {
     "branch": "main",
     "gitee_repo": "",                # 例如 pettryi/tvbox-subscribe
     "multi_output": "output/subscribe_multi.json",
+    "yingcang_multi_enabled": True,       # 影视仓专用多仓：只列标准单仓，不套娃/不含成人仓
+    "yingcang_multi_output": "output/subscribe_yingcang.json",
     "badge_output": "output/shield.json",
     "mirrors_output": "output/mirrors.json",
     # ===== 7 天衰减（借鉴 hebijunge validated_state.py）=====
@@ -1859,6 +1861,14 @@ def main():
         (cfg.get("badge_output", "output/shield.json"), gov.build_badge(counts["main"])),
         (cfg.get("mirrors_output", "output/mirrors.json"), mirrors),
     ] + quality_outputs + client_outputs
+    # 影视仓专用多仓：只列标准单仓（电视纯净版/主订阅/全量），子节点不套娃、不含成人仓
+    if cfg.get("yingcang_multi_enabled", True):
+        yc_path = ("output/subscribe_tv.json" if os.path.exists(_resolve(tv_path)) else "")
+        extra_outputs.append((
+            cfg.get("yingcang_multi_output", "output/subscribe_yingcang.json"),
+            gov.build_yingcang_multi(cfg, _rel(cfg["output"]), _rel(all_path), yc_path)))
+        subs.insert(0, ("影视仓多仓(专用)", _rel(cfg.get(
+            "yingcang_multi_output", "output/subscribe_yingcang.json"))))
     if stats is not None:
         stats["mirrors"] = mirror_stats
         stats["quality"] = {"enriched_by_play_verify": quality_enriched,

@@ -15,6 +15,34 @@ import main as app
 CFG = {"probe_fail_limit": 2, "jar_drop_http_unpinned": False}
 
 
+class TestYingcangMulti(unittest.TestCase):
+    def test_only_std_single_warehouse_no_nesting(self):
+        cfg = {"repo": "pettryi/tvbox-subscribe", "branch": "main", "main_top_n": 60}
+        doc = gov.build_yingcang_multi(cfg, "output/subscribe.json",
+                                       "output/subscribe_all.json", "output/subscribe_tv.json")
+        self.assertEqual(list(doc.keys()), ["urls"], "影视仓多仓只能有 urls 一个字段")
+        self.assertEqual(len(doc["urls"]), 3)
+        # 顺序：电视纯净版最稳，必须第一
+        self.assertIn("电视纯净版", doc["urls"][0]["name"])
+        # 全部指向单仓 subscribe_*.json，不含成人仓/多仓/画质池/客户端副本
+        for u in doc["urls"]:
+            self.assertTrue(u["url"].endswith(".json"))
+            self.assertIn("/main/output/subscribe", u["url"])
+            self.assertNotIn("multi", u["url"])
+            self.assertNotIn("adult", u["url"])
+            self.assertNotIn("quality", u["url"])
+            self.assertNotIn("clients", u["url"])
+        # 标准影视仓多仓：每个 item 只有 name/url，不能套娃
+        for u in doc["urls"]:
+            self.assertEqual(set(u.keys()), {"name", "url"})
+
+    def test_no_tv_when_missing(self):
+        cfg = {"repo": "pettryi/tvbox-subscribe", "branch": "main"}
+        doc = gov.build_yingcang_multi(cfg, "output/subscribe.json", "output/subscribe_all.json", "")
+        self.assertEqual(len(doc["urls"]), 2)
+        self.assertIn("主订阅", doc["urls"][0]["name"])
+
+
 class TestCanonical(unittest.TestCase):
     def test_norm(self):
         self.assertEqual(

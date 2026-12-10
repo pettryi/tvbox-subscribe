@@ -415,6 +415,39 @@ def build_multi(cfg, subs):
             "_note": "多仓索引；单仓内容由同一批测活结果生成"}
 
 
+def build_yingcang_multi(cfg, main_path, all_path, tv_path):
+    """影视仓专用多仓订阅：只列影视仓/标准 TVBox 能直接加载的标准 JSON 单仓。
+
+    设计约束（来自影视仓多仓加载规则）：
+      - 格式必须是纯 {"urls":[{"name","url"}]}，子节点只能是单仓（含 sites），
+        禁止套娃：绝不能指向另一个多仓索引本身。
+      - 不收成人仓（独立仓库分发）、不收画质空池、不收重复客户端副本、
+        不收猫影视 csp/jar 分组（影视仓加载不了需 jar 的站）。
+      - 影视仓按 urls 顺序取第一个成功加载的仓，故把最稳的电视纯净版放第一。
+      - 只输出 urls 一个字段，避免非标准顶层字段让部分客户端解析异常。
+
+    main_path/all_path/tv_path 均为仓库内相对路径（调用方用 _rel 处理过）。
+    """
+    repo = str(cfg.get("repo") or os.environ.get("GITHUB_REPOSITORY")
+               or "pettryi/tvbox-subscribe").strip()
+    branch = str(cfg.get("branch") or "main")
+    base = "https://raw.githubusercontent.com/%s/%s/" % (repo, branch)
+
+    def _url(p):
+        return base + str(p or "").replace("\\", "/").lstrip("/")
+
+    urls = []
+    if tv_path:
+        urls.append({"name": "电视纯净版(推荐)", "url": _url(tv_path)})
+    if main_path:
+        top = int(cfg.get("main_top_n", 60) or 0)
+        urls.append({"name": "主订阅Top%d(快速)" % top if top else "主订阅(快速)",
+                     "url": _url(main_path)})
+    if all_path:
+        urls.append({"name": "全量订阅(备用)", "url": _url(all_path)})
+    return {"urls": urls}
+
+
 def build_badge(count, blocked=False):
     if blocked:
         color, msg = "orange", "熔断保留旧版"

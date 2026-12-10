@@ -53,6 +53,8 @@
   "branch": "main",
   "gitee_repo": "",
   "multi_output": "output/subscribe_multi.json",
+  "yingcang_multi_enabled": true,
+  "yingcang_multi_output": "output/subscribe_yingcang.json",
   "badge_output": "output/shield.json",
   "mirrors_output": "output/mirrors.json",
   "min_body": 20,
