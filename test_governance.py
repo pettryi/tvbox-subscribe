@@ -192,5 +192,181 @@ class TestProducts(unittest.TestCase):
         self.assertFalse(mirrors["verified"])
 
 
+class TestDecay(unittest.TestCase):
+    def test_watch_and_out_then_recover(self):
+        cfg = {"probe_fail_limit": 9, "decay_enabled": True,
+               "decay_watch_after_days": 3, "decay_out_after_days": 7}
+        h = {"schema": gov.HISTORY_SCHEMA, "sites": {}}
+        api = "https://decay.example/api.php/vod/"
+        fp = gov.api_fingerprint(api)
+        # 过去 5 天不达标 + 今天 = 6 天 → watch
+        ent = h["sites"].setdefault(fp, gov._new_entry())
+        for i in range(5, 0, -1):
+            ent["history"][gov._day(i)] = "not_pass"
+        s = {"api": api, "_verdict": "uncertain"}
+        st = gov.apply_history([s], h, cfg)
+        self.assertEqual(s["_decay_watch"], True)
+        self.assertFalse(s.get("_exclude"))
+        self.assertEqual(st["watch"], 1)
+        # 过去 6 天不达标 + 今天 = 7 天 → out
+        h2 = {"schema": gov.HISTORY_SCHEMA, "sites": {}}
+        ent2 = h2["sites"].setdefault(fp, gov._new_entry())
+        for i in range(6, 0, -1):
+            ent2["history"][gov._day(i)] = "not_pass"
+        s2 = {"api": api, "_verdict": "uncertain"}
+        st2 = gov.apply_history([s2], h2, cfg)
+        self.assertTrue(s2["_exclude"])
+        self.assertEqual(st2["out"], 1)
+        h = h2
+        # 任一日 alive → 立即回捞
+        s3 = {"api": api, "_verdict": "alive"}
+        st3 = gov.apply_history([s3], h, cfg)
+        self.assertFalse(s3.get("_exclude"))
+        self.assertEqual(st3["recovered"], 1)
+        self.assertEqual(gov.not_pass_streak(h["sites"][fp]), 0)
+
+    def test_decay_can_be_disabled(self):
+        h = {"schema": gov.HISTORY_SCHEMA, "sites": {}}
+        api = "https://off.example/api.php/vod/"
+        fp = gov.api_fingerprint(api)
+        h["sites"][fp] = dict(gov._new_entry(), history={gov._day(i): "not_pass" for i in range(10)})
+        s = {"api": api, "_verdict": "uncertain"}
+        gov.apply_history([s], h, {"probe_fail_limit": 9, "decay_enabled": False})
+        self.assertFalse(s.get("_exclude"))
+
+
+class TestQuality(unittest.TestCase):
+    def test_detect_and_no_guess(self):
+        self.assertEqual(gov.detect_quality("4K 2160P")[0], "4k")
+        self.assertEqual(gov.detect_quality("蓝光1080P")[0], "1080p")
+        self.assertEqual(gov.detect_quality("720p高清")[0], "720p")
+        self.assertEqual(gov.detect_quality("普通视频"), ("", ""))
+        self.assertEqual(gov.detect_quality("HD资源"), ("", ""), "泛指 HD 不算画质证据")
+        self.assertEqual(gov.detect_quality("1920x1080")[0], "1080p")
+
+    def test_quality_from_body(self):
+        body = json.dumps({"list": [{"vod_name": "a", "vod_remarks": "1080P"}]})
+        self.assertEqual(gov.quality_from_body(body)[0], "1080p")
+
+    def test_quality_map_from_play_verify(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "tv_play_verify.json")
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump({"results": [
+                    {"api": "https://q.example/api.php/vod/", "verdict": "可播",
+                     "resolution": "1920x1080", "quality": "1080p"},
+                    {"api": "https://q.example/api.php/vod/", "verdict": "存疑", "quality": "4k"},
+                ]}, f)
+            m = gov.quality_map_from_play_verify(p)
+            self.assertEqual(m[gov.canonical_api("https://q.example/api.php/vod/")], "1080p")
+
+    def test_pools_skip_evidence_free_tier(self):
+        s = {"name": "demo", "api": "https://q.example/api/"}
+        sub = {"sites": [s]}
+        out, idx = gov.build_quality_versions(
+            {"quality_pools": ["4k", "1080p"], "quality_pool_min_sites": 1},
+            sub, {id(s): {"tier": "1080p", "evidence": "1080P"}})
+        self.assertEqual(idx["pools"]["4k"]["count"], 0)
+        self.assertIn("证据不足", idx["pools"]["4k"]["reason"])
+        self.assertEqual(idx["pools"]["1080p"]["count"], 1)
+        self.assertTrue(any(p == "output/quality/subscribe_1080p.json" for p, _ in out))
+
+
+class TestClientsAndMirrors(unittest.TestCase):
+    def test_client_versions(self):
+        sub = {"sites": [{"name": "cms", "api": "https://a.example/api/", "type": 1}],
+               "_maintainer": {"site_count": 1}}
+        full = {"sites": sub["sites"] + [
+            {"name": "spider", "api": "csp_xxx", "type": 3,
+             "jar": "https://j.example/a.jar;md5;aaaa"}]}
+        out, idx = gov.build_client_versions(
+            {"clients": ["tvbox", "fongmi"], "catvod_enabled": True,
+             "client_output_dir": "output/clients"}, sub, full)
+        paths = [p for p, _ in out]
+        self.assertIn("output/clients/tvbox/video-recommended.json", paths)
+        self.assertTrue(any("/catvod/catvod-" in p for p in paths))
+        self.assertEqual(idx["catvod"]["sites"], 1)
+
+    def test_mirror_probe_offline(self):
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        import threading
+
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *_a):
+                pass
+
+            def do_GET(self):
+                b = b"ok" if self.path.startswith("/good") else b"bad"
+                self.send_response(200 if self.path.startswith("/good") else 404)
+                self.send_header("Content-Length", str(len(b)))
+                self.end_headers()
+                self.wfile.write(b)
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        t = threading.Thread(target=srv.serve_forever, daemon=True)
+        t.start()
+        try:
+            base = "http://127.0.0.1:%d/" % srv.server_address[1]
+            idx = {"items": [{"name": "x", "path": "output/x.json", "candidates": [
+                {"channel": "raw", "url": base + "good"},
+                {"channel": "gitee", "url": base + "bad"},
+                {"channel": "jsdelivr", "url": base + "skip"},
+            ]}]}
+            st = gov.probe_mirrors({"mirror_probe": True, "mirror_probe_timeout": 2,
+                                    "mirror_probe_channels": ["raw", "gitee"],
+                                    "mirror_probe_max": 10}, idx)
+            self.assertEqual(st["checked"], 2)
+            self.assertEqual(st["reachable"], 1)
+            self.assertEqual(st["failed"], 1)
+            self.assertTrue(idx["items"][0]["verified"])
+            self.assertEqual(idx["items"][0]["best_channel"], "raw")
+            # 未列入通道的候选不应被误判
+            self.assertNotIn("reachable", idx["items"][0]["candidates"][2])
+            st2 = gov.probe_mirrors({"mirror_probe": False}, idx)
+            self.assertFalse(st2["enabled"])
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
+class TestPlayVerify(unittest.TestCase):
+    def test_aes_and_resolution_across_levels(self):
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        import tv_play_verify as pv
+
+        class H(BaseHTTPRequestHandler):
+            def log_message(self, *_a):
+                pass
+
+            def do_GET(self):
+                routes = {
+                    "/master.m3u8": b'#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI="k.bin"\n'
+                                    b'#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1920x1080\n'
+                                    b'/level.m3u8\n',
+                    "/level.m3u8": b'#EXTM3U\n/seg.ts\n',
+                    "/seg.ts": b"\x47\x00\x01\x02" + b"x" * 200,
+                }
+                b = routes.get(self.path, b"")
+                self.send_response(200 if b else 404)
+                self.send_header("Content-Length", str(len(b)))
+                self.end_headers()
+                self.wfile.write(b)
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            base = "http://127.0.0.1:%d" % srv.server_address[1]
+            rec = pv.verify_one("demo", base + "/master.m3u8", "https://api.example/vod/")
+            self.assertEqual(rec["verdict"], "可播")
+            self.assertEqual(rec["quality"], "1080p")
+            self.assertEqual(rec["resolution"], "1920x1080")
+            self.assertTrue(rec["aes_key"], "一级 m3u8 声明的 AES-128 不能丢")
+            self.assertEqual(rec["api"], "https://api.example/vod/")
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
 if __name__ == "__main__":
     unittest.main()

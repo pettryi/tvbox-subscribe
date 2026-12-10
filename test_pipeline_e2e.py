@@ -38,7 +38,8 @@ class Handler(BaseHTTPRequestHandler):
             code = 200
         elif path.startswith("/api"):
             body = json.dumps({"code": 1, "list": [
-                {"vod_id": "1", "vod_name": "demo", "vod_play_url": "http://x/y.m3u8"}
+                {"vod_id": "1", "vod_name": "demo", "vod_play_url": "http://x/y.m3u8",
+                 "vod_remarks": "1080P"}
             ]}).encode("utf-8")
             code = 200
         else:
@@ -86,6 +87,11 @@ class TestPipeline(unittest.TestCase):
                 "multi_output": os.path.join(d, "subscribe_multi.json"),
                 "badge_output": os.path.join(d, "shield.json"),
                 "mirrors_output": os.path.join(d, "mirrors.json"),
+                "mirror_probe": False,  # 离线测试不访问公网镜像
+                "quality_pools": ["4k", "1080p", "720p", "sd"],
+                "quality_output_dir": os.path.join(d, "quality"),
+                "clients": ["tvbox", "fongmi"],
+                "client_output_dir": os.path.join(d, "clients"),
                 "repo": "pettryi/tvbox-subscribe",
                 "guard_enabled": True,
             }
@@ -112,6 +118,17 @@ class TestPipeline(unittest.TestCase):
             with open(cfg["multi_output"], encoding="utf-8") as f:
                 multi = json.load(f)
             self.assertTrue(any("tvbox-subscribe/main/output/subscribe.json" in u["url"] for u in multi["urls"]))
+            self.assertTrue(os.path.exists(os.path.join(d, "quality/index.json")))
+            self.assertTrue(os.path.exists(os.path.join(d, "clients/index.json")))
+            with open(os.path.join(d, "quality/index.json"), encoding="utf-8") as f:
+                qi = json.load(f)
+            self.assertEqual(qi["pools"]["4k"]["count"], 0, "无证据不应建 4K 池")
+            self.assertEqual(qi["pools"]["1080p"]["count"], 3, "应端到端建出 1080P 池")
+            self.assertTrue(os.path.exists(os.path.join(d, "quality/subscribe_1080p.json")))
+            with open(cfg["mirrors_output"], encoding="utf-8") as f:
+                mirrors = json.load(f)
+            self.assertFalse(mirrors["verified"])
+            self.assertFalse(mirrors["probe"]["enabled"])
 
             STATE["sites"] = 1
             r2 = subprocess.run([sys.executable, "main.py", "-c", cfg_path],

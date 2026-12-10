@@ -1,11 +1,12 @@
 {
-  "updated": "2026-12-10 18:26:05",
+  "updated": "2026-12-10 18:38:55",
   "checked": 20,
   "summary": {
     "URLError: <urlopen error Tunnel connection failed: 502 Bad Gateway>": 2,
-    "可播": 13,
-    "存疑": 4,
-    "HTTPError: HTTP Error 404: Not Found": 1
+    "可播": 14,
+    "HTTPError: HTTP Error 404: Not Found": 1,
+    "ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。": 1,
+    "存疑": 2
   },
   "results": [
     {
@@ -80,11 +81,11 @@
     {
       "name": "❤光速资源",
       "url": "https://v.gsuus.com/play/elYxOKJa/index.m3u8",
-      "stage": "未知分片",
-      "verdict": "存疑",
+      "stage": "AES加密分片",
+      "verdict": "可播",
       "seg_bytes": 958816,
       "content_type": "video/mp2t",
-      "aes_key": false
+      "aes_key": true
     },
     {
       "name": "🕹️淘片┃采集",
@@ -95,11 +96,8 @@
     {
       "name": "魔都动漫┃刺桐",
       "url": "https://play.modujx17.com/20261207/mIggsilh/index.m3u8",
-      "stage": "TS分片",
-      "verdict": "可播",
-      "seg_bytes": 332196,
-      "content_type": "application/octet-stream",
-      "aes_key": true
+      "stage": "FAIL",
+      "verdict": "ConnectionAbortedError: [WinError 10053] 你的主机中的软件中止了一个已建立的连接。"
     },
     {
       "name": "百度",
@@ -131,11 +129,11 @@
     {
       "name": "👖裤佬丨爬虫丨影视",
       "url": "https://vv.jisuzyv.com/play/e31YMvOb/index.m3u8",
-      "stage": "未知分片",
-      "verdict": "存疑",
+      "stage": "AES加密分片",
+      "verdict": "可播",
       "seg_bytes": 519072,
       "content_type": "video/mp2t",
-      "aes_key": false
+      "aes_key": true
     },
     {
       "name": "茅台资源┃刺桐",
@@ -159,7 +157,7 @@
       "verdict": "可播",
       "seg_bytes": 247032,
       "content_type": "image/jpeg",
-      "aes_key": false
+      "aes_key": true
     },
     {
       "name": "影视 • 星光4K[直连]",

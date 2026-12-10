@@ -16,6 +16,9 @@ import json
 import os
 import re
 import time
+import urllib.error
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 HISTORY_SCHEMA = "tvbox.probe/1"
@@ -143,7 +146,30 @@ def load_history(path):
 
 def _new_entry():
     return {"dead_streak": 0, "uncertain_streak": 0,
-            "last": "", "counted_date": "", "last_date": ""}
+            "last": "", "counted_date": "", "last_date": "",
+            "history": {}, "decay": {"stage": "active", "streak_days": 0}}
+
+
+def _day(days_ago=0):
+    return time.strftime("%Y-%m-%d", time.localtime(time.time() - int(days_ago) * 86400))
+
+
+def not_pass_streak(entry):
+    """从今天往前数连续 not_pass 天数；任一天 pass 即中断（自动回捞）。
+
+    借鉴 hebijunge/validated_state.py 的 apply_decay，但记录的是本工具的
+    alive/dead/uncertain 三态映射（alive=pass，其余=not_pass），同日 pass 优先。
+    """
+    h = entry.get("history") if isinstance(entry, dict) else None
+    if not isinstance(h, dict):
+        return 0
+    n = 0
+    for i in range(0, 400):
+        v = h.get(_day(i))
+        if not v or v == "pass":
+            break
+        n += 1
+    return n
 
 
 def apply_history(sites, history, cfg):
@@ -152,11 +178,17 @@ def apply_history(sites, history, cfg):
     - alive：清零连续失败
     - dead：同一天只累计一次；达到 fail_limit 才真正剔除
     - uncertain：不累计失败，也不清零（防止抖动源永远不死）
+    - 7 天衰减：连续 N 日 not_pass → watch（默认不进主订阅）→ out（全量也剔除）；
+      任一日 alive 立即复位，实现自动回捞。
     """
     limit = max(2, int(cfg.get("probe_fail_limit", 2)))
     d = today()
+    decay_on = bool(cfg.get("decay_enabled", True))
+    watch_n = max(1, int(cfg.get("decay_watch_after_days", 3)))
+    out_n = max(watch_n + 1, int(cfg.get("decay_out_after_days", 7)))
     doc = history.setdefault("sites", {})
-    stats = {"alive": 0, "dead": 0, "uncertain": 0, "probation": 0, "excluded": 0}
+    stats = {"alive": 0, "dead": 0, "uncertain": 0, "probation": 0, "excluded": 0,
+             "watch": 0, "out": 0, "recovered": 0}
     for s in sites:
         api = s.get("api") or s.get("url") or ""
         fp = api_fingerprint(api)
@@ -164,18 +196,27 @@ def apply_history(sites, history, cfg):
         if not isinstance(ent, dict):
             ent = _new_entry()
             doc[fp] = ent
+        if not isinstance(ent.get("history"), dict):
+            ent["history"] = {}
         v = s.get("_verdict") or "alive"
         s["_fingerprint"] = fp
         s["_dead_streak"] = int(ent.get("dead_streak", 0))
+        prev_stage = str((ent.get("decay") or {}).get("stage") or "active")
         if v == "alive":
+            ent["history"][d] = "pass"
             ent["dead_streak"] = 0
             ent["uncertain_streak"] = 0
             ent["last"] = "alive"
             ent["last_date"] = d
             s["_dead_streak"] = 0
             s["_exclude"] = False
+            s["_decay_watch"] = False
             stats["alive"] += 1
+            if prev_stage in ("watch", "out"):
+                stats["recovered"] += 1
         elif v == "dead":
+            if ent["history"].get(d) != "pass":
+                ent["history"][d] = "not_pass"
             if ent.get("counted_date") != d:
                 ent["dead_streak"] = int(ent.get("dead_streak", 0)) + 1
                 ent["counted_date"] = d
@@ -191,12 +232,35 @@ def apply_history(sites, history, cfg):
                 stats["probation"] += 1
             stats["dead"] += 1
         else:
+            if ent["history"].get(d) != "pass":
+                ent["history"][d] = "not_pass"
             ent["uncertain_streak"] = int(ent.get("uncertain_streak", 0)) + 1
             ent["last"] = "uncertain"
             ent["last_date"] = d
             s["_verdict"] = "uncertain"
             s["_probe_kind"] = "uncertain"
             stats["uncertain"] += 1
+
+        # 跨日衰减：与连续失败计数叠加，独立生效。
+        # 只保留最近 30 天记录，避免 history 无限膨胀。
+        for old in sorted(ent["history"])[:-30]:
+            ent["history"].pop(old, None)
+        if decay_on:
+            streak = not_pass_streak(ent)
+            if streak >= out_n:
+                stage = "out"
+                s["_exclude"] = True
+            elif streak >= watch_n:
+                stage = "watch"
+                s["_decay_watch"] = True
+            else:
+                stage = "active"
+            ent["decay"] = {"stage": stage, "streak_days": streak,
+                            "watch_after_days": watch_n, "out_after_days": out_n}
+            if stage != "active":
+                stats[stage] += 1
+        else:
+            ent["decay"] = {"stage": "active", "streak_days": 0}
     history["updated"] = time.strftime("%Y-%m-%d %H:%M:%S")
     return stats
 
@@ -210,6 +274,9 @@ def revoke_today_dead(site, history):
     if ent.get("counted_date") == today() and int(ent.get("dead_streak", 0)) > 0:
         ent["dead_streak"] = int(ent["dead_streak"]) - 1
     ent["counted_date"] = ""
+    h = ent.setdefault("history", {})
+    if h.get(today()) != "pass":
+        h[today()] = "not_pass"
     ent["last"] = "uncertain"
     site["_verdict"] = "uncertain"
     site["_probe_kind"] = "uncertain"
@@ -387,4 +454,240 @@ def build_mirrors(cfg, files):
             })
     return {"updated": time.strftime("%Y-%m-%d %H:%M:%S"), "verified": False,
             "items": out,
-            "_note": "候选地址需自行在客户端验证；本工具未探测镜像可达性"}
+            "_note": "分发地址候选；是否实测可达见 probe 字段"}
+
+
+# ---------------- 画质证据（不下载视频、不依赖 ffprobe） ----------------
+QUALITY_RANK = {"4k": 4, "1080p": 3, "720p": 2, "sd": 1}
+# 只认明确分辨率数字或公认档位名；"HD/高清/超清"这类泛指词不算证据，
+# 否则站名里带 HD 就会被误分到 720P（在线验证时已发现该误判）。
+QUALITY_PATTERNS = (
+    (re.compile(r"(?i)(2160\s*p?|4\s*k\b|uhd|超高清)"), "4k"),
+    (re.compile(r"(?i)(1080\s*p?|full\s*hd|fhd|蓝光)"), "1080p"),
+    (re.compile(r"(?i)(720\s*p?|1280\s*[xX]\s*720)"), "720p"),
+    (re.compile(r"(?i)(480\s*p?|标清)"), "sd"),
+)
+_QUALITY_FIELDS = ("vod_remarks", "vod_class", "vod_tag", "vod_name",
+                   "remarks", "class", "tag", "name", "title", "desc")
+
+
+def detect_quality(text):
+    """从文本/分辨率标注推断最高画质档，返回 (tier, 证据片段)。
+
+    找不到证据返回 ("","")，绝不靠猜建池——与 hebijunge「4K 复测无 2160p
+    暂不建池」保持同一原则。证据片段截断，避免把整段内容写进产物。
+    """
+    s = str(text or "")
+    if not s:
+        return "", ""
+    hits = []
+    for pat, tier in QUALITY_PATTERNS:
+        m = pat.search(s)
+        if m:
+            hits.append((tier, m.group(0)))
+    if not hits:
+        return "", ""
+    tier, token = max(hits, key=lambda x: QUALITY_RANK[x[0]])
+    return tier, token[:40]
+
+
+def quality_from_body(body, max_items=20):
+    """从测活响应里提取画质证据：优先结构化字段，回退原文片段。"""
+    text = str(body or "")[:200000]
+    if not text:
+        return "", ""
+    frags = []
+    try:
+        data = json.loads(text)
+    except (ValueError, TypeError):
+        data = None
+    if data is not None:
+        stack, seen = [data], 0
+        while stack and seen < max_items:
+            cur = stack.pop(0)
+            if isinstance(cur, dict):
+                for k in _QUALITY_FIELDS:
+                    v = cur.get(k)
+                    if isinstance(v, (str, int, float)) and str(v):
+                        frags.append(str(v)[:120])
+                for v in cur.values():
+                    if isinstance(v, (list, dict)):
+                        stack.append(v)
+            elif isinstance(cur, list):
+                for v in cur[:max_items]:
+                    if isinstance(v, (dict, list)):
+                        stack.append(v)
+            seen += 1
+    if not frags:
+        # 非 JSON（如 XML/文本）：只用有限片段，避免误命中无关内容
+        frags.append(text[:3000])
+    return detect_quality(" ".join(frags)[:8000])
+
+
+def quality_map_from_play_verify(path):
+    """读取播放抽查报告，按站点 api 指纹汇总实测画质证据。"""
+    out = {}
+    try:
+        with open(path, encoding="utf-8") as f:
+            doc = json.load(f)
+    except (OSError, ValueError):
+        return out
+    for r in (doc.get("results") or []):
+        if not isinstance(r, dict) or r.get("verdict") != "可播":
+            continue
+        tier = str(r.get("quality") or "")
+        api = str(r.get("api") or "")
+        if tier in QUALITY_RANK and api:
+            out[canonical_api(api)] = tier
+    return out
+
+
+def build_quality_versions(cfg, full_sub, quality_by_id):
+    """按实测/标注证据生成画质池；无证据的档位只记原因，不造假池。
+
+    quality_by_id: {id(site_obj): {"tier": ..., "evidence": ...}}
+    full_sub 的 sites 与测活站点是同一批对象引用，故 id 可直接关联。
+    """
+    tiers = list(cfg.get("quality_pools") or ["4k", "1080p", "720p", "sd"])
+    min_sites = max(1, int(cfg.get("quality_pool_min_sites", 1)))
+    qdir = str(cfg.get("quality_output_dir") or "output/quality").rstrip("/")
+    index = {"updated": time.strftime("%Y-%m-%d %H:%M:%S"), "pools": {},
+             "_note": "画质证据来自测活响应的分辨率标注或播放抽查 HLS RESOLUTION；无证据不建池"}
+    outputs = []
+    base = dict(full_sub or {})
+    base.pop("sites", None)
+    base.pop("_maintainer", None)
+    for tier in tiers:
+        picked, evidence = [], []
+        for s in (full_sub or {}).get("sites", []):
+            info = quality_by_id.get(id(s)) or {}
+            if info.get("tier") != tier:
+                continue
+            picked.append(s)
+            if len(evidence) < 5 and info.get("evidence"):
+                evidence.append({"name": s.get("name", ""), "evidence": info["evidence"]})
+        if len(picked) < min_sites:
+            index["pools"][tier] = {"count": 0, "path": "",
+                                    "reason": "证据不足（需 >= %d 站）" % min_sites}
+            continue
+        path = "%s/subscribe_%s.json" % (qdir, tier)
+        doc = dict(base)
+        doc["sites"] = picked
+        doc["_maintainer"] = {"quality": tier, "site_count": len(picked),
+                              "updated": index["updated"],
+                              "evidence": "响应标注/播放抽查；非逐帧测分辨率"}
+        outputs.append((path, doc))
+        index["pools"][tier] = {"count": len(picked), "path": path,
+                                "evidence_sample": evidence}
+    outputs.append(("%s/index.json" % qdir, index))
+    return outputs, index
+
+
+def build_client_versions(cfg, main_sub, full_sub):
+    """按客户端生态生成配置：TVBox 系共用单仓；猫影视只收 spider/csp。"""
+    clients = [str(x) for x in (cfg.get("clients") or ["tvbox", "yingcang", "fongmi", "ok"]) if str(x)]
+    outdir = str(cfg.get("client_output_dir") or "output/clients").rstrip("/")
+    outputs, index = [], {"updated": time.strftime("%Y-%m-%d %H:%M:%S"),
+                          "clients": {}, "_note": "同一批测活结果派生；未做真机兼容测试"}
+    for c in clients:
+        doc = dict(main_sub or {})
+        doc["_maintainer"] = dict((main_sub or {}).get("_maintainer") or {})
+        doc["_maintainer"]["client"] = c
+        path = "%s/%s/video-recommended.json" % (outdir, c)
+        outputs.append((path, doc))
+        index["clients"][c] = {"recommended": path,
+                               "count": len(doc.get("sites", [])),
+                               "note": "TVBox 单仓兼容；未做真机验证"}
+    if cfg.get("catvod_enabled", True):
+        groups = {}
+        skipped = 0
+        for s in (full_sub or {}).get("sites", []):
+            api = str(s.get("api") or s.get("url") or "")
+            spider = bool(str(s.get("type")) == "3" or api.startswith(("csp_", "js")))
+            jar = str(s.get("jar") or "")
+            if not spider or not jar:
+                skipped += 1
+                continue
+            groups.setdefault(jar, []).append(s)
+        cat = {"groups": [], "skipped_no_spider_jar": skipped}
+        base = dict(full_sub or {})
+        base.pop("sites", None)
+        base.pop("_maintainer", None)
+        for jar, sites in sorted(groups.items(), key=lambda kv: -len(kv[1])):
+            h = hashlib.sha1(jar.encode("utf-8", "ignore")).hexdigest()[:8]
+            path = "%s/catvod/catvod-%s.json" % (outdir, h)
+            doc = dict(base)
+            doc["spider"] = jar
+            doc["sites"] = sites
+            outputs.append((path, doc))
+            cat["groups"].append({"path": path, "count": len(sites),
+                                  "jar": jar[:160]})
+        outputs.append(("%s/catvod/index.json" % outdir, cat))
+        index["catvod"] = {"groups": len(cat["groups"]),
+                           "sites": sum(g["count"] for g in cat["groups"]),
+                           "skipped_no_spider_jar": skipped}
+    outputs.append(("%s/index.json" % outdir, index))
+    return outputs, index
+
+
+def probe_mirrors(cfg, index):
+    """对分发候选做轻量可达性探测（stdlib，短超时，不下载完整文件）。
+
+    只改状态字段，不把不可达地址伪装成可用；开关关闭时原样返回。
+    """
+    stats = {"enabled": False, "checked": 0, "reachable": 0, "failed": 0}
+    if not cfg.get("mirror_probe", True):
+        if isinstance(index, dict):
+            index["probe"] = stats
+        return stats
+    stats["enabled"] = True
+    timeout = max(1, int(cfg.get("mirror_probe_timeout", 3)))
+    workers = max(1, int(cfg.get("mirror_probe_workers", 4)))
+    max_total = max(1, int(cfg.get("mirror_probe_max", 24)))
+    allow = set(cfg.get("mirror_probe_channels") or [])
+    tasks = []
+    for item in (index or {}).get("items", []):
+        for c in item.get("candidates", []):
+            if allow and c.get("channel") not in allow:
+                continue
+            tasks.append((item, c))
+    tasks = tasks[:max_total]
+    stats["checked"] = len(tasks)
+
+    def check(pair):
+        _item, c = pair
+        t0 = time.time()
+        code, ok = 0, False
+        try:
+            req = urllib.request.Request(c["url"], headers={
+                "User-Agent": str(cfg.get("user_agent") or "Mozilla/5.0")},
+                method=str(cfg.get("mirror_probe_method") or "GET"))
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                code = int(getattr(resp, "status", 0) or 0)
+                ok = (code == 200 or code == 0) and bool(resp.read(256))
+        except urllib.error.HTTPError as e:
+            code = int(e.code)
+        except Exception:
+            pass
+        c["reachable"] = ok
+        c["status"] = code
+        c["latency_ms"] = int(round((time.time() - t0) * 1000))
+        c["checked_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        return ok
+
+    if tasks:
+        with ThreadPoolExecutor(max_workers=min(workers, len(tasks))) as ex:
+            for ok in ex.map(check, tasks):
+                if ok:
+                    stats["reachable"] += 1
+                else:
+                    stats["failed"] += 1
+    for item in (index or {}).get("items", []):
+        good = [c for c in item.get("candidates", []) if c.get("reachable")]
+        item["verified"] = bool(good)
+        item["best_channel"] = (good[0].get("channel") if good else "")
+    index["verified"] = any(i.get("verified") for i in (index or {}).get("items", []))
+    index["probe"] = stats
+    index["_note"] = "实测候选可达性；未测的通道保留原样，verified 仅代表本轮"
+    return stats
+

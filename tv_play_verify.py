@@ -9,11 +9,14 @@
 """
 import json
 import os
+import re
 import ssl
 import time
 import urllib.parse
 import urllib.request
 from urllib.parse import urlsplit
+
+import governance as gov
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 CTX = ssl.create_default_context()
@@ -43,8 +46,18 @@ def safe_url(u):
     return urllib.parse.urlunsplit((parts.scheme, parts.netloc, path, query, parts.fragment))
 
 
-def verify_one(name, url):
-    rec = {"name": name, "url": url[:160], "stage": "", "verdict": ""}
+def verify_one(name, url, api=""):
+    """逐级验证 m3u8；AES-128 密钥与 RESOLUTION 可能出现在任一级，必须逐级收集。"""
+    rec = {"name": name, "url": url[:160], "api": str(api or "")[:240],
+           "stage": "", "verdict": "", "resolution": "", "quality": ""}
+    resolutions = set()
+
+    def collect(text):
+        for m in re.finditer(r"RESOLUTION\s*=\s*(\d+)\s*[xX]\s*(\d+)", text or "", re.I):
+            w, h = int(m.group(1)), int(m.group(2))
+            if 320 <= h <= 4320:
+                resolutions.add("%dx%d" % (w, h))
+
     try:
         url = safe_url(url)
         b, _ = fetch(url)
@@ -53,6 +66,9 @@ def verify_one(name, url):
             rec["stage"] = "非m3u8(网页中转)"
             rec["verdict"] = "需播放器二次解析"
             return rec
+        collect(t)
+        # AES-128 密钥可能声明在任意一级 m3u8，不能只看最后一级
+        key = "AES-128" if "EXT-X-KEY:METHOD=AES-128" in t else ""
         e1 = ents(t)
         if not e1:
             rec["stage"] = "一级m3u8空"
@@ -60,13 +76,14 @@ def verify_one(name, url):
         lv2 = urllib.parse.urljoin(url, e1[0])
         b2, _ = fetch(safe_url(lv2))
         t2 = b2.decode("utf-8", "ignore")
+        collect(t2)
         if "#EXTM3U" in t2:
             e2 = ents(t2)
             seg = urllib.parse.urljoin(lv2, e2[0])
-            key = "AES-128" if "EXT-X-KEY" in t2 else ""
+            if "EXT-X-KEY:METHOD=AES-128" in t2:
+                key = "AES-128"
         else:
             seg = lv2
-            key = ""
         sb, sh = fetch(safe_url(seg))
         ts = sb[:1] == b"\x47"
         rec["stage"] = "TS分片" if ts else ("AES加密分片" if key else "未知分片")
@@ -74,6 +91,12 @@ def verify_one(name, url):
         rec["seg_bytes"] = len(sb)
         rec["content_type"] = sh.get("Content-Type", "")
         rec["aes_key"] = bool(key)
+        if resolutions:
+            rec["resolution"] = "|".join(sorted(resolutions))
+            tiers = [gov.detect_quality(r)[0] for r in resolutions]
+            tiers = [x for x in tiers if x in gov.QUALITY_RANK]
+            if tiers:
+                rec["quality"] = max(tiers, key=lambda x: gov.QUALITY_RANK[x])
     except Exception as ex:
         rec["stage"] = "FAIL"
         rec["verdict"] = "%s: %s" % (type(ex).__name__, str(ex)[:60])
@@ -94,13 +117,15 @@ def main():
         if dom in seen:
             continue
         seen.add(dom)
-        targets.append((r["name"], u))
+        targets.append((r["name"], u, r.get("api", "")))
     print("抽查不同播放源数量:", len(targets), flush=True)
-    results = [verify_one(n, u) for n, u in targets]
+    results = [verify_one(n, u, a) for n, u, a in targets]
     from collections import Counter
     summary = dict(Counter(r["verdict"] for r in results))
+    qsum = dict(Counter(r.get("quality") for r in results if r.get("quality")))
     out = {"updated": time.strftime("%Y-%m-%d %H:%M:%S"),
-           "checked": len(results), "summary": summary, "results": results}
+           "checked": len(results), "summary": summary,
+           "quality_summary": qsum, "results": results}
     path = os.path.join(BASE, "output", "tv_play_verify.json")
     with open(path, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=2)

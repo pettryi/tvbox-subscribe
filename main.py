@@ -73,6 +73,30 @@ DEFAULTS = {
     "multi_output": "output/subscribe_multi.json",
     "badge_output": "output/shield.json",
     "mirrors_output": "output/mirrors.json",
+    # ===== 7 天衰减（借鉴 hebijunge validated_state.py）=====
+    "decay_enabled": True,
+    "decay_watch_after_days": 3,   # 连续 N 日不达标 → 不进主订阅
+    "decay_out_after_days": 7,     # 连续 N 日不达标 → 全量也剔除；任一日通过即回捞
+    "decay_exclude_watch_from_main": True,
+    # ===== 画质池 + 分客户端版（借鉴 hebijunge build_video_versions / ecosystems）=====
+    "quality_pools_enabled": True,
+    "quality_pools": ["4k", "1080p", "720p", "sd"],
+    "quality_pool_min_sites": 1,   # 证据不足的档位不建池，只写原因
+    "quality_output_dir": "output/quality",
+    "quality_evidence_from_body": True,
+    "play_verify_quality": True,   # 读取 output/tv_play_verify.json 的 HLS RESOLUTION 证据
+    "play_verify_output": "output/tv_play_verify.json",
+    "client_versions_enabled": True,
+    "clients": ["tvbox", "yingcang", "fongmi", "ok"],
+    "client_output_dir": "output/clients",
+    "catvod_enabled": True,
+    # ===== 镜像可达性探测（stdlib，不依赖 ffprobe）=====
+    "mirror_probe": True,
+    "mirror_probe_timeout": 3,
+    "mirror_probe_workers": 4,
+    "mirror_probe_max": 24,
+    "mirror_probe_channels": ["raw", "jsdelivr", "ghproxy", "gitee"],
+    "mirror_probe_method": "GET",
     "min_body": 20,
     "user_agent": "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 "
                   "(KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
@@ -687,6 +711,11 @@ def probe_home_visible(api, cfg, status_out=None):
             continue
         kind, note = classify_content(body, cfg)
         if kind == "vod":
+            if status_out is not None and cfg.get("quality_evidence_from_body", True):
+                tier, ev = gov.quality_from_body(body)
+                if tier:
+                    status_out["quality_tier"] = tier
+                    status_out["quality_evidence"] = ev
             return True, note, ms(), False
         last_note = note
     # 所有形态都网络失败 → 标记网络错误，调用方跳过搜索兜底（避免白等超时）
@@ -815,6 +844,11 @@ def _probe_http(api, keyword, cfg, status_out=None):
     if cfg.get("content_check", True):
         kind, note = classify_content(body, cfg)
         if kind == "vod":
+            if status_out is not None and cfg.get("quality_evidence_from_body", True):
+                tier, ev = gov.quality_from_body(body)
+                if tier:
+                    status_out["quality_tier"] = tier
+                    status_out["quality_evidence"] = ev
             return True, "有效视频源: " + note, "vod"
         if kind == "empty":
             return True, "标准空结果: " + note, "empty"
@@ -859,6 +893,9 @@ def probe_http_api(api, cfg, site=None):
             site["_last_status"] = int(state.get("status", 0) or 0)
             site["_latency_ms"] = int(round((time.time() - t0) * 1000))
             site["_probe_kind"] = "vod" if got_vod else ("empty" if ok else "fail")
+            if state.get("quality_tier"):
+                site["_quality_tier"] = state["quality_tier"]
+                site["_quality_evidence"] = state.get("quality_evidence", "")
         return ok, note, got_vod
 
     for idx, kw in enumerate(kws):
@@ -1067,6 +1104,9 @@ def probe_site(site, cfg):
             site["_latency_ms"] = vis_ms
             site["_probe_kind"] = "vod"
             site["_home_visible"] = True
+            if home_state.get("quality_tier"):
+                site["_quality_tier"] = home_state["quality_tier"]
+                site["_quality_evidence"] = home_state.get("quality_evidence", "")
             return True, "影视仓可见(列表接口): " + vis_note
         if net_err:
             # 列表接口全网络失败：仅用单关键词回退搜索一次，让站至少进全量订阅保命，
@@ -1125,6 +1165,34 @@ def sort_sites_by_speed(sites):
     return sorted(sites, key=speed_sort_key)
 
 
+def apply_play_verify_quality(alive, cfg):
+    """用播放抽查报告里的 HLS RESOLUTION 证据补强画质分层。
+
+    tv_play_verify.py 会逐级收集 m3u8 的 RESOLUTION；这里只按站点 api 指纹关联，
+    不下载视频、不依赖 ffprobe。实测证据优先于响应文本里的分辨率标注。
+    """
+    if not cfg.get("play_verify_quality", True):
+        return 0
+    p = str(cfg.get("play_verify_output") or "output/tv_play_verify.json")
+    p = p if os.path.isabs(p) else os.path.join(BASE_DIR, p)
+    qmap = gov.quality_map_from_play_verify(p)
+    if not qmap:
+        return 0
+    n = 0
+    for s in alive:
+        fp = gov.api_fingerprint(s.get("api") or s.get("url") or "")
+        q = qmap.get(fp)
+        if not q:
+            continue
+        old = str(s.get("_quality_tier") or "")
+        if old and gov.QUALITY_RANK.get(old, 0) >= gov.QUALITY_RANK.get(q, 0):
+            continue
+        s["_quality_tier"] = q
+        s["_quality_evidence"] = "HLS RESOLUTION(播放抽查)"
+        n += 1
+    return n
+
+
 def main_rank_key(site):
     """主订阅优先级排序键。
 
@@ -1179,6 +1247,11 @@ def pick_main_sites(alive_sites, cfg, include_adult=False):
     """
     top_n = int(cfg.get("main_top_n", 60) or 0)
     pool = [s for s in alive_sites if include_adult or not s.get("_adult")]
+    if cfg.get("decay_exclude_watch_from_main", True):
+        watched = sum(1 for s in pool if s.get("_decay_watch"))
+        if watched:
+            log("7 天衰减：watch 阶段 %d 站不进主订阅（仍保留在全量）" % watched)
+            pool = [s for s in pool if not s.get("_decay_watch")]
     if cfg.get("main_exclude_spider", True):
         pool = [s for s in pool if not _has_spider_dependency(s)]
     ranked_all = sorted(pool, key=main_rank_key)
@@ -1241,6 +1314,9 @@ def _clean_site_for_output(s, cfg):
     s.pop("_latency_ms", None)   # 速度数据不写进订阅文件
     s.pop("_probe_kind", None)
     s.pop("_home_visible", None)
+    s.pop("_quality_tier", None)  # 画质证据只写画质池索引，不污染站点配置
+    s.pop("_quality_evidence", None)
+    s.pop("_decay_watch", None)
     for k in ("_verdict", "_last_status", "_fingerprint", "_dead_streak", "_exclude"):
         s.pop(k, None)
     if is_ad:
@@ -1513,6 +1589,23 @@ def main():
 
     alive = dedupe_sites(alive)
     alive = sort_sites_by_speed(alive)   # 按接入速度从高到低排序
+
+    # 画质证据：响应里的分辨率标注 + 播放抽查报告的 HLS RESOLUTION。
+    # 必须在 merge_subscription 清理内部字段之前按对象 id 留档。
+    quality_enriched = apply_play_verify_quality(alive, cfg)
+    quality_by_id = {}
+    for s in alive:
+        tier = str(s.get("_quality_tier") or "")
+        if tier in gov.QUALITY_RANK:
+            quality_by_id[id(s)] = {"tier": tier,
+                                    "evidence": str(s.get("_quality_evidence") or "")}
+    tier_counts = {}
+    for info in quality_by_id.values():
+        tier_counts[info["tier"]] = tier_counts.get(info["tier"], 0) + 1
+    log("画质证据: %s（播放抽查补强 %d）" % (
+        ", ".join("%s=%d" % (k, v) for k, v in sorted(tier_counts.items())) or "无",
+        quality_enriched))
+
     # 成人站点明细（在 merge_subscription 清除标记之前生成）
     # adult_all_details: 所有识别到的成人站点（含失效），保留完整网址
     # adult_alive_details: 其中通过测活的
@@ -1532,6 +1625,12 @@ def main():
     report.append("- 三态判定: alive %d / dead %d / uncertain %d；连续失败 %d（本轮剔除）" % (
         verdict_stats["alive"], verdict_stats["dead"],
         verdict_stats["uncertain"], verdict_stats["excluded"]))
+    report.append("- 跨日衰减: watch %d / out %d / 本轮回捞 %d（阈值 %d/%d 天）" % (
+        verdict_stats["watch"], verdict_stats["out"], verdict_stats["recovered"],
+        int(cfg.get("decay_watch_after_days", 3)), int(cfg.get("decay_out_after_days", 7))))
+    report.append("- 画质证据: %s（HLS 播放抽查补强 %d）" % (
+        ", ".join("%s %d 站" % (k, v) for k, v in sorted(tier_counts.items())) or "无",
+        quality_enriched))
     report.append("- 脚本依赖治理: pin %d / 统一 %d / 继承 %d / 剔除 %d" % (
         script_stats["pins"], script_stats["unified"],
         script_stats["inherited"], script_stats["dropped"]))
@@ -1669,8 +1768,13 @@ def main():
                 "home_visible": bool(s.get("_home_visible")),
             })
         stats["probe"] = verdict_stats
+        stats["decay"] = {k: verdict_stats.get(k, 0) for k in ("watch", "out", "recovered")}
+        stats["quality"] = {"evidence": tier_counts, "play_verify_enriched": quality_enriched,
+                            "tiers": list(cfg.get("quality_pools") or [])}
         stats["scripts"] = script_stats
         stats["tls_insecure_hosts"] = sorted(TLS_INSECURE_HOSTS)
+        stats["tls_insecure_count"] = len(TLS_INSECURE_HOSTS)
+        stats["tls_verify"] = bool(cfg.get("tls_verify", True))
         gov.write_json_atomic(sp, stats)
         log("已写出测活摘要: %s" % cfg["status_json"])
 
@@ -1729,12 +1833,46 @@ def main():
         subs.append(("电视纯净版", tv_path))
     if adult_subscription is not None:
         subs.append(("成人订阅", _rel(adult_path)))
+
+    # 画质池：只建有证据的档位；分客户端版：TVBox 系共用单仓 + 猫影视 spider 分组。
+    if cfg.get("quality_pools_enabled", True):
+        quality_outputs, quality_index = gov.build_quality_versions(
+            cfg, full_subscription, quality_by_id)
+        for tier, info in (quality_index.get("pools") or {}).items():
+            if info.get("path"):
+                subs.append(("画质池 %s" % str(tier).upper(), _rel(info["path"])))
+    else:
+        quality_outputs, quality_index = [], {"disabled": True}
+    if cfg.get("client_versions_enabled", True):
+        client_outputs, client_index = gov.build_client_versions(
+            cfg, subscription, full_subscription)
+        for c, info in (client_index.get("clients") or {}).items():
+            if info.get("recommended"):
+                subs.append(("客户端 %s" % c, _rel(info["recommended"])))
+    else:
+        client_outputs, client_index = [], {"disabled": True}
+
+    mirrors = gov.build_mirrors(cfg, [(p, n) for n, p in subs])
+    mirror_stats = gov.probe_mirrors(cfg, mirrors)
     extra_outputs = [
         (cfg.get("multi_output", "output/subscribe_multi.json"), gov.build_multi(cfg, subs)),
         (cfg.get("badge_output", "output/shield.json"), gov.build_badge(counts["main"])),
-        (cfg.get("mirrors_output", "output/mirrors.json"),
-         gov.build_mirrors(cfg, [(p, n) for n, p in subs])),
-    ]
+        (cfg.get("mirrors_output", "output/mirrors.json"), mirrors),
+    ] + quality_outputs + client_outputs
+    if stats is not None:
+        stats["mirrors"] = mirror_stats
+        stats["quality"] = {"enriched_by_play_verify": quality_enriched,
+                            "tier_counts": tier_counts,
+                            "pools": {k: v.get("count", 0)
+                                      for k, v in (quality_index.get("pools") or {}).items()}}
+        stats["clients"] = client_index
+        gov.write_json_atomic(sp, stats)
+    report.append("- 画质池: %s" % (
+        ", ".join("%s %s" % (k.upper(), v.get("count", 0))
+                  for k, v in (quality_index.get("pools") or {}).items()) or "未启用"))
+    report.append("- 镜像可达性: 实测 %d / 可达 %d / 不可达 %d" % (
+        mirror_stats.get("checked", 0), mirror_stats.get("reachable", 0),
+        mirror_stats.get("failed", 0)))
     ok = write_output(cfg, subscription, report, adult_subscription,
                       full_subscription, extra_outputs=extra_outputs)
     gov.write_json_atomic(history_path, history)

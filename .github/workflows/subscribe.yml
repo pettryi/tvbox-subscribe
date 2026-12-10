@@ -70,6 +70,32 @@ jobs:
             echo "> 未生成报告文件（脚本可能在报告写出前失败）。" >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      # TLS 降级审计：status.json 里的 tls_insecure_hosts 直接进运行摘要，便于核对数量
+      - name: 输出 TLS 降级审计
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os
+          p = "output/status.json"
+          try:
+              st = json.load(open(p, encoding="utf-8"))
+          except Exception as e:
+              print("读取 status.json 失败:", e)
+              raise SystemExit(0)
+          hosts = st.get("tls_insecure_hosts") or []
+          lines = ["## TLS 降级审计", "",
+                   "证书校验: %s；降级 host 数: %d" % (
+                       "开启" if st.get("tls_verify") else "关闭", len(hosts)), ""]
+          lines += ["- %s" % h for h in hosts] or ["> 本轮无降级。"]
+          with open(os.environ.get("GITHUB_STEP_SUMMARY", os.devnull), "a", encoding="utf-8") as f:
+              f.write("\n".join(lines) + "\n")
+          print("\n".join(lines))
+          dec = st.get("probe", {})
+          print("跨日衰减:", {k: dec.get(k) for k in ("watch", "out", "recovered")})
+          print("画质池:", st.get("quality", {}).get("pools"))
+          print("镜像探测:", st.get("mirrors"))
+          PY
+
       # 回归熔断：脚本判定骤降/空订阅时保留旧文件，这里直接跳过提交
       # 主订阅(Top N) 与 全量订阅 一起提交到公开仓库，用户可按需选用
       - name: 校验并提交订阅
@@ -81,7 +107,7 @@ jobs:
           git config user.email "subscribe-bot@users.noreply.github.com"
           git add output/subscribe.json output/subscribe_all.json output/status.json \
                   output/subscribe_multi.json output/shield.json output/mirrors.json \
-                  output/probe_history.json
+                  output/probe_history.json output/quality output/clients
           if git diff --cached --quiet; then
             echo "订阅无变化，跳过提交"
           else
