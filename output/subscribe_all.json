@@ -1,5 +1,5 @@
 {
-  "spider": "./ztha.jar;md5;fa149671d3bfb3a718b98c77f47cef45",
+  "spider": "",
   "wallpaper": "https://饭的动态壁纸.xxooo.cf/",
   "sites": [
     {
@@ -11,8 +11,7 @@
       "quickSearch": 1,
       "changeable": 1,
       "filterable": 1,
-      "timeout": 10,
-      "spider": "https://szyyds.cn/tv/x.jpg;md5;4ce29ce27eeff6a73a230dd92d98ba0c"
+      "timeout": 10
     },
     {
       "key": "虎牙采集",
@@ -21,11 +20,10 @@
       "api": "https://www.huyaapi.com/api.php/provide/vod/",
       "style": {
         "ratio": 1.7
-      },
-      "spider": "https://fs-im-kefu.7moor-fs1.com/29397395/4d2c3f00-7d4c-11e5-af15-41bf63ae4ea0/1704761840381/c (1).txt"
+      }
     },
     {
-      "key": "csp_非凡资源",
+      "key": "非凡资源",
       "name": "🥗┃非凡┃资源",
       "type": 1,
       "api": "http://ffzy1.tv/api.php/provide/vod/",
@@ -59,8 +57,7 @@
         "港台综艺",
         "日韩综艺",
         "欧美综艺"
-      ],
-      "spider": "./fty.jar;md5;3d161697458ecbcd2651a749db761ba1"
+      ]
     },
     {
       "key": "feifan",
@@ -78,11 +75,10 @@
         "国产剧",
         "大陆综艺"
       ],
-      "hide": 1,
-      "spider": "http://118.89.172.248:8025/jar/tan2.php"
+      "hide": 1
     },
     {
-      "key": "csp_xml_光速",
+      "key": "光速",
       "name": "❤光速资源",
       "type": 1,
       "api": "https://api.guangsuapi.com/api.php/provide/vod/from/gsm3u8/",
@@ -118,11 +114,10 @@
         "港台综艺",
         "日韩综艺",
         "欧美综艺"
-      ],
-      "spider": "./HeChengChaXiu.jar"
+      ]
     },
     {
-      "key": "csp_xml_ikun",
+      "key": "ikun",
       "name": "❤ikun资源",
       "type": 1,
       "api": "https://ikunzyapi.com/api.php/provide/vod/from/ikm3u8/at/json",
@@ -164,11 +159,10 @@
         "港台综艺",
         "日韩综艺",
         "欧美综艺"
-      ],
-      "spider": "./HeChengChaXiu.jar"
+      ]
     },
     {
-      "key": "csp_xml_新浪",
+      "key": "新浪",
       "name": "❤新浪资源",
       "type": 1,
       "api": "https://api.xinlangapi.com/xinlangapi.php/provide//vod/",
@@ -204,8 +198,7 @@
         "港台综艺",
         "日韩综艺",
         "欧美综艺"
-      ],
-      "spider": "./HeChengChaXiu.jar"
+      ]
     },
     {
       "key": "非凡",
@@ -239,8 +232,7 @@
         "欧美动漫",
         "港台动漫",
         "海外动漫"
-      ],
-      "spider": "https://szyyds.cn/tv/x.jpg;md5;4ce29ce27eeff6a73a230dd92d98ba0c"
+      ]
     },
     {
       "key": "天涯资源",
@@ -249,11 +241,10 @@
       "api": "https://tyyszyapi.com/api.php/provide/vod/",
       "url": "https://jkk.zyzqcb.cc/jkk.php?url=",
       "searchable": 1,
-      "quickSearch": 1,
-      "spider": "https://www.cttv.vip/ys/jar/ctyl.jar"
+      "quickSearch": 1
     },
     {
-      "key": "csp_xml_无尽",
+      "key": "无尽",
       "name": "❤无尽资源",
       "type": 1,
       "api": "https://api.wujinapi.me/api.php/provide/vod/?ac=list",
@@ -292,8 +283,7 @@
         "港台综艺",
         "日韩综艺",
         "欧美综艺"
-      ],
-      "spider": "./HeChengChaXiu.jar"
+      ]
     },
     {
       "key": "金鹰采集",
@@ -302,8 +292,7 @@
       "api": "https://jyzyapi.com/provide/vod/",
       "style": {
         "ratio": 1.7
-      },
-      "spider": "https://fs-im-kefu.7moor-fs1.com/29397395/4d2c3f00-7d4c-11e5-af15-41bf63ae4ea0/1704761840381/c (1).txt"
+      }
     },
     {
       "key": "天涯采集",
@@ -318,8 +307,7 @@
       "quickSearch": 1,
       "filterable": 1,
       "changeable": 1,
-      "playerType": 2,
-      "spider": "https://szyyds.cn/tv/x.jpg;md5;4ce29ce27eeff6a73a230dd92d98ba0c"
+      "playerType": 2
     },
     {
       "key": "百度影视",
@@ -376,8 +364,7 @@
         "脑洞悬疑",
         "现代都市",
         "邵氏电影"
-      ],
-      "spider": "https://d.kstore.dev/download/4127/Jar/分享者0.zip;md5;f2f74d72c025a19ba4ade4d148d6d419"
+      ]
     },
     {
       "key": "OK资源",
@@ -386,8 +373,7 @@
       "api": "https://api.okzyw.net/api.php/provide/vod/?ac=list",
       "url": "https://jkk.zyzqcb.cc/jkk.php?url=",
       "searchable": 1,
-      "quickSearch": 1,
-      "spider": "https://www.cttv.vip/ys/jar/ctyl.jar"
+      "quickSearch": 1
     },
     {
       "key": "jszycj",
@@ -462,8 +448,7 @@
       ],
       "header": {
         "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 15_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.0 Mobile/15E148 Safari/604.1"
-      },
-      "spider": "./jar/spider.jar;md5;32b8a984bb4b303504fcf552c76fbbfc"
+      }
     },
     {
       "key": "百度",
@@ -489,8 +474,7 @@
       ],
       "header": {
         "User-Agent": "Mozilla/5.0"
-      },
-      "spider": "https://szyyds.cn/tv/x.jpg;md5;4ce29ce27eeff6a73a230dd92d98ba0c"
+      }
     },
     {
       "key": "最大资源",
@@ -499,11 +483,10 @@
       "api": "https://api.zuidapi.com/api.php/provide/vod/?ac=list",
       "searchable": 1,
       "quickSearch": 1,
-      "filterable": 1,
-      "spider": "https://d.kstore.dev/download/4127/Jar/分享者0.zip;md5;f2f74d72c025a19ba4ade4d148d6d419"
+      "filterable": 1
     },
     {
-      "key": "csp_xml_ckzy",
+      "key": "ckzy",
       "name": "❤ckzy",
       "type": 1,
       "api": "https://ckzy.me/api.php/provide/vod/?ac=list",
@@ -546,8 +529,7 @@
         "港台综艺",
         "日韩综艺",
         "欧美综艺"
-      ],
-      "spider": "./HeChengChaXiu.jar"
+      ]
     },
     {
       "key": "闪电资源",
@@ -555,8 +537,7 @@
       "type": 1,
       "api": "http://sdzyapi.com/api.php/provide/vod/",
       "searchable": 1,
-      "quickSearch": 1,
-      "spider": "https://szyyds.cn/tv/x.jpg;md5;4ce29ce27eeff6a73a230dd92d98ba0c"
+      "quickSearch": 1
     },
     {
       "key": "丫丫资源",
@@ -565,8 +546,7 @@
       "api": "https://cj.yayazy.net/api.php/provide/vod/",
       "url": "https://jkk.zyzqcb.cc/jkk.php?url=",
       "searchable": 1,
-      "quickSearch": 1,
-      "spider": "https://www.cttv.vip/ys/jar/ctyl.jar"
+      "quickSearch": 1
     },
     {
       "key": "索尼",
@@ -601,8 +581,7 @@
         "港台动漫",
         "海外动漫",
         "影视解说"
-      ],
-      "spider": "https://szyyds.cn/tv/x.jpg;md5;4ce29ce27eeff6a73a230dd92d98ba0c"
+      ]
     },
     {
       "key": "U酷资源",
@@ -611,8 +590,7 @@
       "api": "https://api.ukuapi88.com/api.php/provide/vod/",
       "searchable": 1,
       "quickSearch": 1,
-      "filterable": 1,
-      "spider": "https://d.kstore.dev/download/4127/Jar/分享者0.zip;md5;f2f74d72c025a19ba4ade4d148d6d419"
+      "filterable": 1
     },
     {
       "key": "率率",
@@ -640,8 +618,7 @@
         "欧美动漫",
         "大陆综艺",
         "日韩综艺"
-      ],
-      "spider": "https://szyyds.cn/tv/x.jpg;md5;4ce29ce27eeff6a73a230dd92d98ba0c"
+      ]
     },
     {
       "key": "索尼资源",
@@ -684,8 +661,7 @@
         "影视解说"
       ],
       "searchable": 1,
-      "quickSearch": 1,
-      "spider": "./pg.jar"
+      "quickSearch": 1
     },
     {
       "key": "wsycj",
@@ -745,8 +721,7 @@
       "api": "https://m3u8.apiyhzy.com/api.php/provide/vod/",
       "url": "https://jkk.zyzqcb.cc/jkk.php?url=",
       "searchable": 1,
-      "quickSearch": 1,
-      "spider": "https://www.cttv.vip/ys/jar/ctyl.jar"
+      "quickSearch": 1
     },
     {
       "key": "建安采集",
@@ -761,8 +736,7 @@
       "quickSearch": 1,
       "filterable": 1,
       "changeable": 1,
-      "playerType": 2,
-      "spider": "https://szyyds.cn/tv/x.jpg;md5;4ce29ce27eeff6a73a230dd92d98ba0c"
+      "playerType": 2
     },
     {
       "key": "SNzy",
@@ -802,8 +776,7 @@
         "足球",
         "预告片",
         "影视解说"
-      ],
-      "spider": "./yydf.jar;md5;f362e434223a9b67903f9fe0c1f98c40"
+      ]
     },
     {
       "key": "无尽资源",
@@ -812,8 +785,7 @@
       "api": "https://api.wujinapi.com/api.php/provide/vod/",
       "url": "https://jkk.zyzqcb.cc/jkk.php?url=",
       "searchable": 1,
-      "quickSearch": 1,
-      "spider": "https://www.cttv.vip/ys/jar/ctyl.jar"
+      "quickSearch": 1
     },
     {
       "key": "牛牛资源",
@@ -822,8 +794,7 @@
       "api": "https://api.niuniuzy.me/api.php/provide/vod/",
       "url": "https://jkk.zyzqcb.cc/jkk.php?url=",
       "searchable": 1,
-      "quickSearch": 1,
-      "spider": "https://www.cttv.vip/ys/jar/ctyl.jar"
+      "quickSearch": 1
     },
     {
       "key": "优质资源",
@@ -831,18 +802,10 @@
       "type": 1,
       "api": "https://api.yyzy-tv.vip/inc/api_mac10_all.php",
       "searchable": 1,
-      "quickSearch": 1,
-      "spider": "https://www.cttv.vip/ys/jar/ctyl.jar"
+      "quickSearch": 1
     },
     {
-      "key": "裤佬体育",
-      "name": "更新公告",
-      "type": 1,
-      "api": "https://7952.kstore.vip/JAR/lib/genxin.json",
-      "spider": "http://w.junce.dpdns.org/addd.jpg;md5;26460a180c6115340bb009cbbe69ac3d"
-    },
-    {
-      "key": "电影天堂",
+      "key": "电影天堂_1",
       "name": "影视 | 电影天堂",
       "type": 1,
       "api": "http://caiji.dyttzyapi.com/api.php/provide/vod",
@@ -850,8 +813,7 @@
       "quickSearch": 1,
       "filterable": 1,
       "changeable": 1,
-      "playerType": 2,
-      "spider": "https://szyyds.cn/tv/x.jpg;md5;4ce29ce27eeff6a73a230dd92d98ba0c"
+      "playerType": 2
     },
     {
       "key": "bfzycj",
@@ -912,8 +874,7 @@
       "api": "https://caiji.moduapi.cc/api.php/provide/vod/",
       "url": "https://jkk.zyzqcb.cc/jkk.php?url=",
       "searchable": 1,
-      "quickSearch": 1,
-      "spider": "https://www.cttv.vip/ys/jar/ctyl.jar"
+      "quickSearch": 1
     },
     {
       "key": "暴風",
@@ -921,8 +882,7 @@
       "type": 1,
       "api": "https://bfzyapi.com/api.php/provide/vod/?ac=list",
       "searchable": 1,
-      "changeable": 1,
-      "spider": "https://szyyds.cn/tv/x.jpg;md5;4ce29ce27eeff6a73a230dd92d98ba0c"
+      "changeable": 1
     },
     {
       "key": "高清影视",
@@ -956,8 +916,7 @@
         "日韩动漫",
         "国产动漫",
         "欧美动漫"
-      ],
-      "spider": "https://d.kstore.dev/download/4127/Jar/分享者0.zip;md5;f2f74d72c025a19ba4ade4d148d6d419"
+      ]
     },
     {
       "key": "暴风采集",
@@ -987,8 +946,7 @@
         "日本综艺",
         "新马泰综艺",
         "纪录片"
-      ],
-      "spider": "./fty.jar;md5;3d161697458ecbcd2651a749db761ba1"
+      ]
     },
     {
       "key": "taopian",
@@ -1028,8 +986,7 @@
         "电影/剧情片",
         "电影/悬疑片",
         "电影/纪录片"
-      ],
-      "spider": "./fty.jar;md5;3d161697458ecbcd2651a749db761ba1"
+      ]
     },
     {
       "key": "柚子资源",
@@ -1075,18 +1032,16 @@
         "预告片",
         "预告片",
         "体育"
-      ],
-      "spider": "./custom_spider.jar;md5;eed040a6247f375adbff7ec181f8e0d6"
+      ]
     },
     {
-      "key": "最大资源",
+      "key": "最大资源_1",
       "name": "最大资源┃刺桐",
       "type": 1,
       "api": "https://api.zuidapi.com/api.php/provide/vod/from/zuidam3u8/",
       "url": "https://jkk.zyzqcb.cc/jkk.php?url=",
       "searchable": 1,
-      "quickSearch": 1,
-      "spider": "https://www.cttv.vip/ys/jar/ctyl.jar"
+      "quickSearch": 1
     },
     {
       "key": "量子资源",
@@ -1112,8 +1067,7 @@
         "动作片",
         "爱情片",
         "喜剧片"
-      ],
-      "spider": "./fty.jar;md5;3d161697458ecbcd2651a749db761ba1"
+      ]
     },
     {
       "key": "速博资源",
@@ -1122,8 +1076,7 @@
       "api": "https://subocaiji.com/api.php/provide/vod/",
       "url": "https://jkk.zyzqcb.cc/jkk.php?url=",
       "searchable": 1,
-      "quickSearch": 1,
-      "spider": "https://www.cttv.vip/ys/jar/ctyl.jar"
+      "quickSearch": 1
     },
     {
       "key": "360资源",
@@ -1162,8 +1115,7 @@
         "欧美动漫",
         "港台动漫",
         "海外动漫"
-      ],
-      "spider": "./custom_spider.jar;md5;43989964965deab2a4b6b48251043412"
+      ]
     },
     {
       "key": "影剧资源",
@@ -1172,8 +1124,7 @@
       "api": "https://caiji.maotaizy.cc/api.php/provide/vod/",
       "url": "https://jkk.zyzqcb.cc/jkk.php?url=",
       "searchable": 1,
-      "quickSearch": 1,
-      "spider": "https://www.cttv.vip/ys/jar/ctyl.jar"
+      "quickSearch": 1
     },
     {
       "key": "猫眼资源采集",
@@ -1182,8 +1133,7 @@
       "api": "https://api.maoyanapi.top/api.php/provide/vod/at/json",
       "searchable": 1,
       "quickSearch": 1,
-      "filterable": 0,
-      "spider": "https://d.kstore.dev/download/4127/Jar/分享者0.zip;md5;f2f74d72c025a19ba4ade4d148d6d419"
+      "filterable": 0
     },
     {
       "key": "猫眼资源",
@@ -1193,17 +1143,15 @@
       "url": "https://jx.maoyanjx.top/player/?url=",
       "fenlei": "电影|连续剧|综艺|动漫|短剧",
       "searchable": 1,
-      "quickSearch": 1,
-      "spider": "https://www.cttv.vip/ys/jar/ctyl.jar"
+      "quickSearch": 1
     },
     {
-      "key": "非凡",
+      "key": "非凡_1",
       "name": "非凡┃影视",
       "type": 1,
       "api": "http://cj.ffzyapi.com/api.php/provide/vod",
       "searchable": 1,
-      "changeable": 1,
-      "spider": "https://tv.菜妮丝.top/jar/fty1016.jar;md5;aa8d37525617af470b3b8dfc91db8669"
+      "changeable": 1
     },
     {
       "key": "量子",
@@ -1247,8 +1195,7 @@
         "篮球",
         "网球",
         "斯诺克"
-      ],
-      "spider": "./yydf.jar;md5;f362e434223a9b67903f9fe0c1f98c40"
+      ]
     },
     {
       "key": "mp5",
@@ -1301,11 +1248,10 @@
         "日本剧",
         "欧美剧",
         "国产剧"
-      ],
-      "spider": "http://w.junce.dpdns.org/addd.jpg;md5;26460a180c6115340bb009cbbe69ac3d"
+      ]
     },
     {
-      "key": "非凡",
+      "key": "非凡_2",
       "name": "非凡┃采集",
       "type": 0,
       "api": "http://cj.ffzyapi.com/api.php/provide/vod/at/xml/",
@@ -1341,8 +1287,7 @@
         "欧美动漫",
         "港台动漫",
         "海外动漫"
-      ],
-      "spider": "./jar/fan.txt;md5;eeeaf811c4c9abfc7d7eb731faf209d4"
+      ]
     },
     {
       "key": "cjzy_360资源",
@@ -1378,8 +1323,7 @@
         "动漫片",
         "大陆综艺",
         "港台综艺"
-      ],
-      "spider": "https://d.kstore.dev/download/4127/Jar/分享者0.zip;md5;f2f74d72c025a19ba4ade4d148d6d419"
+      ]
     },
     {
       "key": "裤佬爬虫影视",
@@ -1395,8 +1339,7 @@
       "name": "💝分享迷你",
       "type": 1,
       "api": "http://qp.69mini.com/api.php/provide/vod/",
-      "playUrl": "json:http://103.236.72.166:188/api/?key=veniDOaEzSzIThZsyb&url=",
-      "spider": "https://d.kstore.dev/download/4127/Jar/分享者0.zip;md5;f2f74d72c025a19ba4ade4d148d6d419"
+      "playUrl": "json:http://103.236.72.166:188/api/?key=veniDOaEzSzIThZsyb&url="
     },
     {
       "key": "dyttcj",
@@ -1452,8 +1395,7 @@
         "动漫",
         "综艺",
         "纪录片"
-      ],
-      "spider": "./jar/spider.jar;md5;32b8a984bb4b303504fcf552c76fbbfc"
+      ]
     },
     {
       "key": "奇异果",
@@ -1462,8 +1404,7 @@
       "api": "https://iqiyizyapi.com/api.php/provide/vod/at/xml/",
       "searchable": 1,
       "changeable": 1,
-      "playurl": "json:https://www.iqiyizyjx.com/?url=",
-      "spider": "https://gh-proxy.org/https://raw.githubusercontent.com/maoystv/6/main/分享者0.zip;md5;3c35d19ada4925c45c0c0ea0b1fda9a7"
+      "playurl": "json:https://www.iqiyizyjx.com/?url="
     },
     {
       "key": "裤佬iQiYi影视",
@@ -1480,8 +1421,7 @@
       "key": "spider_2097848346373787648",
       "name": "💝分享热播",
       "searchable": 1,
-      "type": 4,
-      "spider": "https://gh-proxy.org/https://raw.githubusercontent.com/maoystv/6/main/分享者0.zip;md5;3c35d19ada4925c45c0c0ea0b1fda9a7"
+      "type": 4
     },
     {
       "key": "ryzycj",
@@ -1532,15 +1472,13 @@
       "key": "CO4K",
       "name": "💝分享咖啡",
       "type": 4,
-      "api": "http://8.134.205.252:39466/pz/co4k.php/api.php/provide/vod/?ac=list",
-      "spider": "https://gh-proxy.org/https://raw.githubusercontent.com/maoystv/6/main/分享者0.zip;md5;3c35d19ada4925c45c0c0ea0b1fda9a7"
+      "api": "http://8.134.205.252:39466/pz/co4k.php/api.php/provide/vod/?ac=list"
     },
     {
       "key": "4K",
       "name": "💝分享影迷",
       "type": 4,
-      "api": "http://8.134.205.252:39466/pz/sx4k.php/api.php/provide/vod/?ac=list",
-      "spider": "https://gh-proxy.org/https://raw.githubusercontent.com/maoystv/6/main/分享者0.zip;md5;3c35d19ada4925c45c0c0ea0b1fda9a7"
+      "api": "http://8.134.205.252:39466/pz/sx4k.php/api.php/provide/vod/?ac=list"
     },
     {
       "key": "茅台资源",
@@ -1549,8 +1487,7 @@
       "api": "https://caiji.maotaizy.cc/api.php/provide/vod/from/mtm3u8/at/josn/",
       "url": "https://jkk.zyzqcb.cc/jkk.php?url=",
       "searchable": 1,
-      "quickSearch": 1,
-      "spider": "https://www.cttv.vip/ys/jar/ctyl.jar"
+      "quickSearch": 1
     },
     {
       "api": "https://banyeomni.780420.xyz:17777/api/tvbox/source/2097848347502055424?token=banye666",
@@ -1558,15 +1495,13 @@
       "key": "spider_2097848347502055424",
       "name": "💝分享天堂",
       "searchable": 1,
-      "type": 4,
-      "spider": "https://gh-proxy.org/https://raw.githubusercontent.com/maoystv/6/main/分享者0.zip;md5;3c35d19ada4925c45c0c0ea0b1fda9a7"
+      "type": 4
     },
     {
       "key": "T4合集",
       "name": "T4|CJ3",
       "type": 4,
-      "api": "https://banyeomni.780420.xyz:17777/api/tvbox/source/2097848348508688384?token=banye666",
-      "spider": "https://yqx.zhuzhubaby.cn/yqx/tv/yqx/yqx.jar"
+      "api": "https://banyeomni.780420.xyz:17777/api/tvbox/source/2097848348508688384?token=banye666"
     }
   ],
   "logo": "https://gitee.com/ztha001/th/raw/master/IMG_7090.GIF",
@@ -1632,6 +1567,7 @@
     "adult_mode": "mark",
     "adult_placement": "all",
     "note": "全量存活站点（按接入速度从高到低排序）",
-    "total_before_top": 66
+    "total_before_top": 66,
+    "jar_governance": "顶层spider已清空; 剥离58站spider(相对路径17); 剔除假站1; 改写csp_key6; key去重4"
   }
 }
