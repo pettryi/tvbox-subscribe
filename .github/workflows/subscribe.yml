@@ -96,23 +96,47 @@ jobs:
           print("镜像探测:", st.get("mirrors"))
           PY
 
-      # 回归熔断：脚本判定骤降/空订阅时保留旧文件，这里直接跳过提交
-      # 主订阅(Top N) 与 全量订阅 一起提交到公开仓库，用户可按需选用
+      # 回归熔断：只保护订阅产物（主/全量/电视版等）不被骤降数据覆盖。
+      # 影视仓多仓索引内容恒定、不依赖本轮测活，熔断时也必须照常提交，
+      # 否则用户填的多仓地址会因熔断而缺文件——这与熔断的保护目的无关。
       - name: 校验并提交订阅
         run: |
-          python -c 'import json,sys; g=json.load(open("output/status.json",encoding="utf-8")).get("guard",{}); print("熔断判定:",g); sys.exit(0 if g.get("aborted") else 1)' && { echo "回归熔断，跳过提交（旧订阅保持不变）"; exit 0; }
-          python -c 'import json,sys; d=json.load(open("output/subscribe.json",encoding="utf-8")); n=len(d.get("sites",[])); print("主订阅站点数:",n); sys.exit(1 if n==0 else 0)'
-          python -c 'import json,sys; d=json.load(open("output/subscribe_all.json",encoding="utf-8")); n=len(d.get("sites",[])); print("全量订阅站点数:",n); sys.exit(1 if n==0 else 0)'
+          python - "$RUNNER_TEMP/guard_aborted" <<'PY'
+          import json, sys
+          st = json.load(open("output/status.json", encoding="utf-8"))
+          g = st.get("guard") or {}
+          aborted = bool(g.get("aborted"))
+          print("熔断判定:", json.dumps(g, ensure_ascii=False))
+          open(sys.argv[1], "w").write("1" if aborted else "0")
+          if not aborted:
+              for p in ("output/subscribe.json", "output/subscribe_all.json"):
+                  d = json.load(open(p, encoding="utf-8"))
+                  n = len(d.get("sites", []))
+                  print(p, "站点数:", n)
+                  if n == 0:
+                      sys.exit(1)
+          PY
           git config user.name "subscribe-bot"
           git config user.email "subscribe-bot@users.noreply.github.com"
-          git add output/subscribe.json output/subscribe_all.json output/status.json \
-                  output/subscribe_multi.json output/subscribe_yingcang.json \
-                  output/shield.json output/mirrors.json \
-                  output/probe_history.json output/quality output/clients
-          if git diff --cached --quiet; then
-            echo "订阅无变化，跳过提交"
+          if [ "$(cat "$RUNNER_TEMP/guard_aborted")" = "1" ]; then
+            echo "回归熔断：订阅产物保持上一版；只提交状态与影视仓多仓索引"
+            git add output/status.json
+            if [ -f output/subscribe_yingcang.json ]; then
+              python -c 'import json,sys; d=json.load(open("output/subscribe_yingcang.json",encoding="utf-8")); n=len(d.get("urls",[])); print("影视仓多仓仓数:",n); sys.exit(1 if n==0 else 0)'
+              git add output/subscribe_yingcang.json
+            fi
+            COMMIT_MSG="chore: 回归熔断(保留旧订阅，更新影视仓多仓索引)"
           else
-            git commit -m "chore: 自动更新订阅(三态探活 + 回归熔断 + 分层产物)"
+            git add output/subscribe.json output/subscribe_all.json output/status.json \
+                    output/subscribe_multi.json output/subscribe_yingcang.json \
+                    output/shield.json output/mirrors.json \
+                    output/probe_history.json output/quality output/clients
+            COMMIT_MSG="chore: 自动更新订阅(三态探活 + 回归熔断 + 分层产物)"
+          fi
+          if git diff --cached --quiet; then
+            echo "产物无变化，跳过提交"
+          else
+            git commit -m "$COMMIT_MSG"
             git pull --rebase origin main || { git rebase --abort; exit 1; }
             git push origin HEAD:main
           fi

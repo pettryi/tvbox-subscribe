@@ -3,7 +3,8 @@
 """端到端离线流水线验证：本地 HTTP 服务模拟 CMS 源，跑两轮 main.py。
 
 轮 1：3 个站点 -> 生成主/全量/多仓/徽章/镜像/失败记忆。
-轮 2：源缩水到 1 个站点 -> 回归熔断，订阅文件逐字节不变。
+轮 2：源缩水到 1 个站点 -> 回归熔断，订阅文件逐字节不变，
+      但影视仓多仓索引仍由流水线生成（内容恒定，不受熔断拦截）。
 
 运行：python -m unittest -v test_pipeline_e2e
 """
@@ -93,6 +94,8 @@ class TestPipeline(unittest.TestCase):
                 "clients": ["tvbox", "fongmi"],
                 "client_output_dir": os.path.join(d, "clients"),
                 "repo": "pettryi/tvbox-subscribe",
+                "yingcang_multi_enabled": True,
+                "yingcang_multi_output": os.path.join(d, "subscribe_yingcang.json"),
                 "guard_enabled": True,
             }
             cfg_path = os.path.join(d, "config.json")
@@ -129,8 +132,16 @@ class TestPipeline(unittest.TestCase):
                 mirrors = json.load(f)
             self.assertFalse(mirrors["verified"])
             self.assertFalse(mirrors["probe"]["enabled"])
+            # 第一轮：影视仓多仓照常生成
+            yc_path = cfg["yingcang_multi_output"]
+            self.assertTrue(os.path.exists(yc_path), "第一轮应生成影视仓多仓")
+            with open(yc_path, encoding="utf-8") as f:
+                yc1 = json.load(f)
+            self.assertGreater(len(yc1["urls"]), 0)
 
             STATE["sites"] = 1
+            # 删掉多仓文件，验证熔断轮是否真的重新生成（而不是残留旧文件）
+            os.remove(yc_path)
             r2 = subprocess.run([sys.executable, "main.py", "-c", cfg_path],
                                 cwd=ROOT, capture_output=True, text=True, timeout=120)
             self.assertEqual(r2.returncode, 0, r2.stdout[-1500:] + r2.stderr[-1500:])
@@ -141,6 +152,12 @@ class TestPipeline(unittest.TestCase):
                 st2 = json.load(f)
             self.assertTrue(st2["guard"]["aborted"], st2["guard"])
             self.assertTrue(any("主订阅" in r for r in st2["guard"]["reasons"]))
+            # 第二轮：熔断触发，但影视仓多仓必须仍被生成（内容恒定，与轮1一致）
+            self.assertTrue(os.path.exists(yc_path),
+                            "回归熔断不应阻断影视仓多仓索引生成")
+            with open(yc_path, encoding="utf-8") as f:
+                yc2 = json.load(f)
+            self.assertEqual(yc1, yc2, "多仓索引内容恒定，熔断前后应一致")
 
 
 if __name__ == "__main__":

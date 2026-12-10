@@ -1797,6 +1797,35 @@ def main():
     def _resolve(p):
         return p if os.path.isabs(p) else os.path.join(BASE_DIR, p)
 
+    # 产品路径必须是仓库内相对路径：绝对路径配置不能拼进公开订阅地址。
+    def _rel(p):
+        try:
+            r = os.path.relpath(p, BASE_DIR).replace("\\", "/")
+        except ValueError:  # Windows 跨盘符
+            r = ".."
+        return r if not r.startswith("..") else "output/" + os.path.basename(p)
+
+    def _write_yingcang_multi():
+        """影视仓多仓索引只列仓库内单仓路径，内容恒定、不依赖本轮测活质量。
+
+        回归熔断只保护订阅产物（主/全量/电视版）不被骤降数据覆盖；
+        该索引无论熔断与否都照常生成，避免用户多仓地址因熔断而缺文件。
+        """
+        if not cfg.get("yingcang_multi_enabled", True):
+            return False
+        yc_path = ("output/subscribe_tv.json"
+                   if os.path.exists(_resolve("output/subscribe_tv.json")) else "")
+        out = cfg.get("yingcang_multi_output", "output/subscribe_yingcang.json")
+        doc = gov.build_yingcang_multi(
+            cfg, _rel(cfg["output"]),
+            _rel(cfg.get("all_output", "output/subscribe_all.json")), yc_path)
+        ok, err = gov.write_json_atomic(
+            _resolve(out), doc,
+            expect=lambda d: isinstance(d, dict) and bool(d.get("urls")))
+        log("影视仓多仓索引: %s%s" % (out,
+            "" if ok else " 写入失败(%s)" % err))
+        return ok
+
     counts = {"main": len(subscription.get("sites", [])),
               "all": len(full_subscription.get("sites", [])) if full_subscription else 0}
     prev = {"main": gov.read_counts(_resolve(cfg["output"])),
@@ -1805,7 +1834,7 @@ def main():
              else {"aborted": False, "reasons": [], "counts": counts,
                    "previous": prev, "disabled": True})
     if guard["aborted"]:
-        report.insert(2, "- ⚠️ 回归熔断：%s；本轮不覆盖订阅文件" % "；".join(guard["reasons"]))
+        report.insert(2, "- ⚠️ 回归熔断：%s；不覆盖订阅文件（影视仓多仓索引照常生成）" % "；".join(guard["reasons"]))
     else:
         report.insert(2, "- 回归熔断：通过（主 %d / 全量 %d；上版主 %d / 全量 %d）" % (
             counts["main"], counts["all"], prev["main"], prev["all"]))
@@ -1813,22 +1842,17 @@ def main():
         stats["guard"] = guard
         gov.write_json_atomic(sp, stats)
 
-    # 熔断时只保留状态与失败记忆，订阅产物一个字节都不动。
+    # 熔断时订阅产物（主/全量/电视版等）一个字节都不动；
+    # 但影视仓多仓索引内容恒定、不依赖本轮测活，必须照常生成，
+    # 否则熔断反而会让用户多仓地址缺文件——这与熔断的保护目的无关。
     if guard["aborted"]:
         gov.write_text_atomic(_resolve(cfg["status"]), "\n".join(report) + "\n")
         gov.write_json_atomic(history_path, history)
-        log("回归熔断：保留上一版订阅，仅写状态文件")
+        _write_yingcang_multi()
+        log("回归熔断：保留上一版订阅；仅写状态、失败记忆与影视仓多仓索引")
         return 0
 
     # 多仓索引 + 徽章 + 分发候选（镜像未探测，仅生成候选链接）。
-    # 产物路径必须是仓库内相对路径：绝对路径配置不能拼进公开订阅地址。
-    def _rel(p):
-        try:
-            r = os.path.relpath(p, BASE_DIR).replace("\\", "/")
-        except ValueError:  # Windows 跨盘符
-            r = ".."
-        return r if not r.startswith("..") else "output/" + os.path.basename(p)
-
     subs = [("主订阅(推荐)", _rel(cfg["output"])), ("全量订阅", _rel(all_path))]
     tv_path = "output/subscribe_tv.json"
     if os.path.exists(_resolve(tv_path)):

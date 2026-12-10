@@ -174,7 +174,7 @@ sources.txt 行数: 45
 
 - **三态探活**：`alive` / `dead` / `uncertain`。403/429/5xx/超时/TLS 失败算「不确定」，保留进全量但不进主订阅；只有 404/410、永久 DNS 失败、确认非视频内容才是 `dead` 候选。dead 需**同轮二次确认 + 连续 2 次**（`probe_fail_limit`）才剔除，同一天只计一次。
 - **失败记忆不泄露源地址**：`output/probe_history.json` 只存站点 URL 规范键的 SHA-256 指纹前 16 位和计数，不存明文地址；通过则清零。
-- **回归熔断**：本轮主订阅/全量站点数低于 3，或较上一版缩水超过 20%（`guard_regression_ratio`），不写任何订阅文件，保留上一版；状态文件照常更新，`status.json.guard` 写明原因。Actions 提交步骤读到熔断标记会跳过提交。
+- **回归熔断**：本轮主订阅/全量站点数低于 3，或较上一版缩水超过 20%（`guard_regression_ratio`），不写订阅产物（主/全量/电视版等），保留上一版；状态文件照常更新，`status.json.guard` 写明原因。**唯一例外**：影视仓多仓索引内容恒定、不依赖本轮测活，熔断时也照常生成并提交，避免用户填写的多仓地址缺文件；Actions 熔断时只提交状态与多仓索引，其余产物保持上一版。
 - **原子写**：所有产物同目录 `.tmp` → fsync → 回读校验 → `os.replace`；校验失败旧文件保持不变。
 - **URL 规范键**：剥 GitHub 代理前缀、host 小写去 www/默认端口、剥 `ac/pg/wd` 等探活参数，**path 大小写保留**（避免把两个不同接口误合并）。
 - **TLS**：默认严格校验证书；仅对该 host 显式降级一次并写进报告（`tls_verify` / `tls_insecure_fallback`），不再静默忽略全部证书错误。
@@ -188,7 +188,7 @@ sources.txt 行数: 45
 - **镜像可达性探测**：`mirror_probe=true` 时对 raw/jsdelivr/ghproxy/Gitee 候选做短超时 GET（`mirror_probe_timeout=3`、`mirror_probe_max=24`），写回 `reachable/status/latency_ms/checked_at`；`verified=true` 只代表本轮实测，未测通道保持原样。
 - **TLS 审计**：`status.json` 的 `tls_insecure_hosts`（含 `tls_insecure_count`）同步进 Actions 运行摘要的「TLS 降级审计」段，便于直接核对数量与 host。
 
-相关开关都在 `config.json`，默认值即上述行为；`jar_drop_http_unpinned` 设为 `true` 前建议先在测试环境观察一轮熔断结果。离线回归：`python -m unittest -v test_governance test_pipeline_e2e`（32 项）。
+相关开关都在 `config.json`，默认值即上述行为；`jar_drop_http_unpinned` 设为 `true` 前建议先在测试环境观察一轮熔断结果。离线回归：`python -m unittest -v test_governance test_pipeline_e2e`（35 项；含熔断轮仍生成影视仓多仓的断言）。
 
 ---
 
