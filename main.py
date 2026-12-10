@@ -61,6 +61,17 @@ DEFAULTS = {
     "strip_csp_key_prefix": True,
     # key 全局去重：TVBox 遇到重复 key 会让后者静默覆盖前者（上游源本身就有重复）
     "dedup_site_keys": True,
+    # ===== 本仓托管 jar =====
+    # 站点相对 jar（./spider.jar 等）在本仓必然 404 → 改写为指向本仓的绝对 URL
+    "host_relative_jars": True,
+    # jar 清单（md5 + 内含 csp 类名），用于改写与类存在性校验
+    "jar_manifest": "jar_manifest.json",
+    # 本仓 jar 的公开基址；改写后的绝对 URL = base + 相对路径
+    "jar_base_url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/",
+    # 改写时附带清单里的实测 md5（上游声明的 md5 常与实际文件不符，会导致客户端拒载）
+    "jar_pin_md5": True,
+    # 剔除 jar 内不存在对应 csp 类的站点（上游 jar 本身就没有此类，点了必然报错）
+    "drop_sites_missing_class": True,
     "main_min_probe_kind": "vod",
     "main_max_latency_ms": 3000,
     "keep_lives": True,
@@ -1308,6 +1319,126 @@ def _spider_is_relative(spider):
     return str(spider or "").strip().startswith(("./", "../", "/"))
 
 
+_JAR_MANIFEST_CACHE = {}
+
+
+def load_jar_manifest(cfg):
+    """读取本仓托管 jar 清单：{相对路径: {"md5", "size", "classes": set}}。
+
+    清单由 jar 检验流程生成，记录每个 jar 的实测 md5 与内含
+    com.github.catvod.spider.* 类名。缺失或解析失败时返回空 dict，
+    此时不托管任何 jar（站点相对 jar 保持原样，交由剥离逻辑处理）。
+    """
+    path = str(cfg.get("jar_manifest") or "").strip()
+    if not path:
+        return {}
+    if path in _JAR_MANIFEST_CACHE:
+        return _JAR_MANIFEST_CACHE[path]
+    jars = {}
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            raw = json.load(f)
+        for rel, info in (raw.get("jars") or {}).items():
+            if not isinstance(info, dict):
+                continue
+            jars[rel] = {
+                "md5": str(info.get("md5") or ""),
+                "size": int(info.get("size") or 0),
+                "classes": set(str(info.get("classes") or "").split()),
+            }
+    except Exception as e:
+        log("读取 jar 清单失败（%s）：%s" % (path, e))
+        jars = {}
+    _JAR_MANIFEST_CACHE[path] = jars
+    return jars
+
+
+def _site_jar_ref(site):
+    """站点实际生效的 jar 引用（jar 优先，其次 spider/spiderUrl）。"""
+    for k in ("jar", "spider", "spiderUrl"):
+        v = str(site.get(k) or "").strip()
+        if v:
+            return k, v
+    return None, ""
+
+
+def _split_jar_ref(ref):
+    """拆分 jar 引用为 (路径, md5)。兼容 `path;md5;xxx` 与 `path?md5=xxx`。"""
+    ref = str(ref or "").strip()
+    if ";md5;" in ref:
+        path, _, md5 = ref.partition(";md5;")
+        return path.strip(), md5.strip()
+    if "?md5=" in ref:
+        path, _, md5 = ref.partition("?md5=")
+        return path.strip(), md5.strip()
+    return ref, ""
+
+
+def _csp_class_name(api):
+    """api=csp_Xxx → jar 内类名 Xxx；非 csp 返回 None。"""
+    api = str(api or "").strip()
+    if not api.startswith("csp_"):
+        return None
+    name = api[4:]
+    if name.startswith("xml_"):
+        name = name[4:]
+    return name or None
+
+
+def _host_site_jar(site, cfg, manifest):
+    """把站点相对 jar 改写为指向本仓的绝对 URL，并校验 csp 类是否存在。
+
+    返回 (状态, 详情)：状态为 ok / skipped / missing_class / unhosted。
+      ok            已改写为绝对 URL（并按需附带清单里的实测 md5）
+      skipped       非相对路径或未启用托管，原样不动
+      missing_class jar 内没有该站需要的 csp 类 → 调用方应剔除该站
+      unhosted      相对 jar 不在本仓清单里 → 调用方应剔除该站
+    """
+    if not cfg.get("host_relative_jars", True):
+        return "skipped", ""
+    key, ref = _site_jar_ref(site)
+    if not key:
+        return "skipped", ""
+    path, declared_md5 = _split_jar_ref(ref)
+    if not _spider_is_relative(path):
+        # 生效的是外部绝对 jar（已验证可达），保留不动；
+        # 但同站残留的相对 spider/spiderUrl 仍会 404，必须清掉。
+        for other in ("spider", "spiderUrl"):
+            if other == key or not site.get(other):
+                continue
+            o_path, _ = _split_jar_ref(site[other])
+            if _spider_is_relative(o_path):
+                site.pop(other, None)
+        return "skipped", ""
+    norm = path if path.startswith("./") else "./" + path.lstrip("/")
+    info = manifest.get(norm)
+    if not info:
+        return "unhosted", norm
+
+    cls = _csp_class_name(site.get("api"))
+    if cls and cfg.get("drop_sites_missing_class", True) and cls not in info["classes"]:
+        return "missing_class", "%s (jar=%s)" % (cls, norm)
+
+    base = str(cfg.get("jar_base_url") or "").rstrip("/") + "/"
+    new_ref = base + norm[2:]
+    if cfg.get("jar_pin_md5", True) and info.get("md5"):
+        # 上游声明的 md5 常与实际文件不符（源站更新或动态生成），
+        # 一律以本仓托管文件的实测 md5 为准，否则客户端会拒载。
+        new_ref = "%s;md5;%s" % (new_ref, info["md5"])
+    if key == "jar":
+        site["jar"] = new_ref
+    else:
+        site[key] = new_ref
+    # spider 与 jar 同时存在时，客户端以 jar 为准；为避免两处指向不一致，
+    # 同步改写同名字段，保留原字段名不新增。
+    for other in ("spider", "spiderUrl"):
+        if other != key and site.get(other):
+            o_path, _ = _split_jar_ref(site[other])
+            if _spider_is_relative(o_path):
+                site[other] = new_ref
+    return "ok", norm
+
+
 def _strip_unneeded_spider(site, cfg):
     """剥离站点级 spider/spiderUrl/jar 中必然加载失败的项。
 
@@ -1370,11 +1501,11 @@ def build_base_config(leaves, cfg):
         if isinstance(leaf["config"], dict):
             base = dict(leaf["config"])
             break
-    # 顶层 spider：本仓不托管任何 jar，且产物里没有需要 jar 的站点时必须清空。
+    # 顶层 spider：本仓托管的 jar 只按站点级引用下发，顶层一律清空。
     # 留着 ./ztha.jar 这类相对路径会让影视仓在加载仓时先拉 jar → 404 → 「jar加载失败」。
     if cfg.get("clear_global_spider", True):
         if base.get("spider"):
-            log("已清空顶层 spider（原值 %s，本仓不托管 jar）" % str(base["spider"])[:60])
+            log("已清空顶层 spider（原值 %s，jar 一律按站点级引用下发）" % str(base["spider"])[:60])
         base["spider"] = ""
     if not cfg.get("keep_lives"):
         base.pop("lives", None)
@@ -1431,7 +1562,9 @@ def _prepare_sites_for_output(sites, cfg):
     """
     stats = {"fake_sites": [], "spider_stripped": 0, "spider_relative": 0,
              "csp_key_renamed": 0, "fake_dropped": 0, "key_deduped": 0,
-             "crawler_kept": 0}
+             "crawler_kept": 0, "jar_hosted": 0, "jar_unhosted": [],
+             "class_missing": [], "jar_dropped": 0}
+    manifest = load_jar_manifest(cfg) if cfg.get("host_relative_jars", True) else {}
     kept = []
     seen = set()
     for s in sites:
@@ -1447,7 +1580,21 @@ def _prepare_sites_for_output(sites, cfg):
             if was_relative:
                 stats["spider_relative"] += 1
         elif _site_needs_jar(s):
-            stats["crawler_kept"] += 1
+            # 真爬虫源：相对 jar 改写为本仓绝对 URL；jar 内无对应类则剔除该站。
+            status, detail = _host_site_jar(s, cfg, manifest)
+            if status == "ok":
+                stats["jar_hosted"] += 1
+                stats["crawler_kept"] += 1
+            elif status == "missing_class":
+                stats["class_missing"].append("%s→%s" % (str(s.get("name") or ""), detail))
+                stats["jar_dropped"] += 1
+                continue
+            elif status == "unhosted":
+                stats["jar_unhosted"].append("%s→%s" % (str(s.get("name") or ""), detail))
+                stats["jar_dropped"] += 1
+                continue
+            else:
+                stats["crawler_kept"] += 1
         if _normalize_site_key(s, cfg):
             stats["csp_key_renamed"] += 1
         # key 必须全局唯一：TVBox 遇到重复 key 会让后者静默覆盖前者。
@@ -1531,8 +1678,12 @@ def merge_subscription(leaves, alive_sites, cfg):
     # 输出前站点级治理：剔除假站、剥离必然 404 的 spider、改写 csp_ key。
     # 必须在 main_pool 取完之后做——main_pool 与 normal_sites 共享同一批对象引用，
     # 就地修改会同时作用于两者；剔除假站时两边都要同步过滤。
+    _before_ids = {id(s) for s in normal_sites}
     normal_sites, _st = _prepare_sites_for_output(normal_sites, cfg)
-    main_pool = [s for s in main_pool if not _is_fake_site(s)] if cfg.get("drop_fake_sites", True) else main_pool
+    _kept_ids = {id(s) for s in normal_sites}
+    # jar 缺失/未托管的站已在 _prepare_sites_for_output 里剔除，
+    # main_pool / adult 池共享同一批对象引用，必须按存活集合同步过滤。
+    main_pool = [s for s in main_pool if id(s) in _kept_ids]
     if cfg.get("drop_fake_sites", True):
         adult_sites = [s for s in adult_sites if not _is_fake_site(s)]
         adult_pool = [s for s in adult_pool if not _is_fake_site(s)]
@@ -1545,6 +1696,15 @@ def merge_subscription(leaves, alive_sites, cfg):
     if _st["crawler_kept"]:
         log("保留 %d 个真爬虫源的 spider（type=3 / api=csp_*，站点确实依赖 jar）"
             % _st["crawler_kept"])
+    if _st.get("jar_hosted"):
+        log("已把 %d 个站点的相对 jar 改写为本仓绝对 URL（附带实测 md5）"
+            % _st["jar_hosted"])
+    if _st.get("class_missing"):
+        log("已剔除 %d 个 jar 内无对应 csp 类的站（上游 jar 本身就没有，点了必然报错）: %s"
+            % (len(_st["class_missing"]), "、".join(_st["class_missing"][:5])))
+    if _st.get("jar_unhosted"):
+        log("已剔除 %d 个引用了本仓未托管 jar 的站: %s"
+            % (len(_st["jar_unhosted"]), "、".join(_st["jar_unhosted"][:5])))
     if _st["csp_key_renamed"]:
         log("已改写 %d 个站点的 csp_ key 前缀（站点本身不需要 jar，避免客户端误判）"
             % _st["csp_key_renamed"])

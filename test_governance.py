@@ -432,7 +432,8 @@ class TestJarLoadFailure(unittest.TestCase):
     def test_keep_spider_on_real_crawler(self):
         s = {"key": "csp_Wogg", "name": "Wogg", "type": 3, "api": "csp_Wogg",
              "spider": "./spider.jar;md5;abc"}
-        kept, st = app._prepare_sites_for_output([s], {"strip_site_spider": True})
+        kept, st = app._prepare_sites_for_output(
+            [s], {"strip_site_spider": True, "host_relative_jars": False})
         self.assertEqual(kept[0]["spider"], "./spider.jar;md5;abc", "真爬虫源必须保留 spider")
         self.assertEqual(kept[0]["key"], "csp_Wogg", "真爬虫源 key 前缀不能改")
         self.assertEqual(st["spider_stripped"], 0)
@@ -529,6 +530,145 @@ class TestJarLoadFailure(unittest.TestCase):
         for s in kept:
             self.assertNotIn("spider", s)
             self.assertFalse(str(s.get("key", "")).lower().startswith("csp_"))
+
+
+class TestJarHosting(unittest.TestCase):
+    """本仓托管 jar：相对 jar 改写为绝对 URL、md5 以实测为准、缺类站剔除。"""
+
+    MANIFEST = {
+        "./spider.jar": {"md5": "aaa111", "size": 10, "classes": {"Good", "AlsoGood"}},
+        "./jar/pg.jar": {"md5": "bbb222", "size": 20, "classes": {"AliShare"}},
+    }
+    CFG = {"host_relative_jars": True, "jar_pin_md5": True,
+           "drop_sites_missing_class": True,
+           "jar_base_url": "https://example.com/output/"}
+
+    def test_relative_jar_rewritten_to_absolute(self):
+        s = {"key": "k", "name": "n", "type": 3, "api": "csp_Good",
+             "spider": "./spider.jar"}
+        st, _ = app._host_site_jar(s, self.CFG, self.MANIFEST)
+        self.assertEqual(st, "ok")
+        self.assertEqual(
+            s["spider"],
+            "https://example.com/output/spider.jar;md5;aaa111")
+
+    def test_declared_md5_replaced_by_measured(self):
+        """上游声明的 md5 与实际文件不符时，必须以本仓实测 md5 为准。"""
+        s = {"key": "k", "name": "n", "type": 3, "api": "csp_AliShare",
+             "spider": "./jar/pg.jar;md5;deadbeefdeadbeefdeadbeefdeadbeef"}
+        st, _ = app._host_site_jar(s, self.CFG, self.MANIFEST)
+        self.assertEqual(st, "ok")
+        self.assertIn(";md5;bbb222", s["spider"])
+        self.assertNotIn("deadbeef", s["spider"])
+
+    def test_query_style_md5_also_handled(self):
+        s = {"key": "k", "name": "n", "type": 3, "api": "csp_Good",
+             "spider": "./spider.jar?md5=oldoldold"}
+        st, _ = app._host_site_jar(s, self.CFG, self.MANIFEST)
+        self.assertEqual(st, "ok")
+        self.assertEqual(s["spider"],
+                         "https://example.com/output/spider.jar;md5;aaa111")
+
+    def test_missing_class_reported(self):
+        s = {"key": "k", "name": "n", "type": 3, "api": "csp_NotThere",
+             "spider": "./spider.jar"}
+        st, detail = app._host_site_jar(s, self.CFG, self.MANIFEST)
+        self.assertEqual(st, "missing_class")
+        self.assertIn("NotThere", detail)
+        self.assertEqual(s["spider"], "./spider.jar", "缺类站不应被改写")
+
+    def test_unhosted_jar_reported(self):
+        s = {"key": "k", "name": "n", "type": 3, "api": "csp_X",
+             "spider": "./pro.jar"}
+        st, _ = app._host_site_jar(s, self.CFG, self.MANIFEST)
+        self.assertEqual(st, "unhosted")
+
+    def test_external_jar_untouched(self):
+        """走外部绝对 URL 的 jar 保持原样（已验证可达）。"""
+        s = {"key": "k", "name": "n", "type": 3, "api": "csp_Good",
+             "jar": "https://www.cttv.vip/ys/jar/ctyl.jar"}
+        st, _ = app._host_site_jar(s, self.CFG, self.MANIFEST)
+        self.assertEqual(st, "skipped")
+        self.assertEqual(s["jar"], "https://www.cttv.vip/ys/jar/ctyl.jar")
+
+    def test_external_jar_clears_leftover_relative_spider(self):
+        """外部 jar 生效时，同站残留的相对 spider 仍会 404，必须清掉。"""
+        s = {"key": "k", "name": "n", "type": 3, "api": "csp_Good",
+             "jar": "https://cdn.example.com/x.jpg;md5;abc",
+             "spider": "./spider.jar"}
+        st, _ = app._host_site_jar(s, self.CFG, self.MANIFEST)
+        self.assertEqual(st, "skipped")
+        self.assertNotIn("spider", s)
+        self.assertEqual(s["jar"], "https://cdn.example.com/x.jpg;md5;abc")
+
+    def test_external_jar_keeps_absolute_spider(self):
+        """外部 jar 站的绝对 spider 不动。"""
+        s = {"key": "k", "name": "n", "type": 3, "api": "csp_Good",
+             "jar": "https://cdn.example.com/x.jar",
+             "spider": "https://cdn.example.com/y.jar"}
+        app._host_site_jar(s, self.CFG, self.MANIFEST)
+        self.assertEqual(s["spider"], "https://cdn.example.com/y.jar")
+
+    def test_jar_field_precedence_and_sync(self):
+        """jar 字段优先；同时存在相对 spider 时一并同步，避免两处指向不一致。"""
+        s = {"key": "k", "name": "n", "type": 3, "api": "csp_Good",
+             "jar": "./spider.jar", "spider": "./spider.jar"}
+        st, _ = app._host_site_jar(s, self.CFG, self.MANIFEST)
+        self.assertEqual(st, "ok")
+        self.assertEqual(s["jar"], s["spider"])
+        self.assertTrue(s["jar"].startswith("https://example.com/output/"))
+
+    def test_csp_xml_prefix_class_lookup(self):
+        man = {"./x.jar": {"md5": "m", "size": 1, "classes": {"Foo"}}}
+        s = {"key": "k", "name": "n", "type": 3, "api": "csp_xml_Foo",
+             "spider": "./x.jar"}
+        st, _ = app._host_site_jar(s, self.CFG, man)
+        self.assertEqual(st, "ok")
+
+    def test_disabled_keeps_original(self):
+        s = {"key": "k", "name": "n", "type": 3, "api": "csp_Good",
+             "spider": "./spider.jar"}
+        st, _ = app._host_site_jar(s, {"host_relative_jars": False}, self.MANIFEST)
+        self.assertEqual(st, "skipped")
+        self.assertEqual(s["spider"], "./spider.jar")
+
+    def test_prepare_drops_missing_class_site(self):
+        manifest = {"jars": {"./spider.jar": {
+            "md5": "aaa111", "size": 10, "classes": "Good AlsoGood"}}}
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False,
+                                         encoding="utf-8") as f:
+            json.dump(manifest, f)
+            mpath = f.name
+        try:
+            cfg = dict(self.CFG, jar_manifest=mpath)
+            sites = [
+                {"key": "a", "name": "好站", "type": 3, "api": "csp_Good",
+                 "spider": "./spider.jar"},
+                {"key": "b", "name": "废站", "type": 3, "api": "csp_NotThere",
+                 "spider": "./spider.jar"},
+                {"key": "c", "name": "采集站", "type": 1,
+                 "api": "http://x.com/api.php/provide/vod/"},
+            ]
+            kept, st = app._prepare_sites_for_output(sites, cfg)
+        finally:
+            os.unlink(mpath)
+        names = [s["name"] for s in kept]
+        self.assertIn("好站", names)
+        self.assertNotIn("废站", names)
+        self.assertEqual(st["jar_hosted"], 1)
+        self.assertEqual(st["jar_dropped"], 1)
+        self.assertEqual(len(st["class_missing"]), 1)
+
+    def test_real_manifest_loads(self):
+        """仓库自带的 jar_manifest.json 必须可解析且每个 jar 有 md5 与类。"""
+        if not os.path.exists("jar_manifest.json"):
+            self.skipTest("jar_manifest.json 不存在")
+        man = app.load_jar_manifest({"jar_manifest": "jar_manifest.json"})
+        self.assertGreater(len(man), 0)
+        for rel, info in man.items():
+            self.assertTrue(rel.startswith("./"), rel)
+            self.assertTrue(info["md5"], rel)
+            self.assertGreater(len(info["classes"]), 0, rel)
 
 
 if __name__ == "__main__":
