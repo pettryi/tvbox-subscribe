@@ -396,5 +396,140 @@ class TestPlayVerify(unittest.TestCase):
             srv.server_close()
 
 
+class TestJarLoadFailure(unittest.TestCase):
+    """jar 加载失败治理：顶层 spider 清空、站点级 spider 剥离、假站剔除、csp_ key 改写。"""
+
+    def test_global_spider_cleared(self):
+        base = app.build_base_config(
+            [{"config": {"spider": "./ztha.jar;md5;fa149671d3bfb3a718b98c77f47cef45",
+                         "sites": [], "lives": []}}],
+            {"clear_global_spider": True})
+        self.assertEqual(base["spider"], "", "顶层相对路径 jar 必须清空，否则影视仓报 jar加载失败")
+
+    def test_global_spider_kept_when_disabled(self):
+        base = app.build_base_config([{"config": {"spider": "./ztha.jar", "sites": []}}],
+                                     {"clear_global_spider": False})
+        self.assertEqual(base["spider"], "./ztha.jar")
+
+    def test_strip_relative_spider_on_cms_site(self):
+        s = {"key": "非凡", "name": "非凡", "type": 1,
+             "api": "http://ffzy1.tv/api.php/provide/vod/",
+             "spider": "./fty.jar;md5;3d161697458ecbcd2651a749db761ba1"}
+        kept, st = app._prepare_sites_for_output([s], {"strip_site_spider": True})
+        self.assertNotIn("spider", kept[0], "type=1 采集站不需要 jar，相对路径必然 404")
+        self.assertEqual(st["spider_stripped"], 1)
+        self.assertEqual(st["spider_relative"], 1)
+
+    def test_strip_http_spider_on_cms_site(self):
+        s = {"key": "天堂", "name": "天堂", "type": 1,
+             "api": "http://caiji.dyttzyapi.com/api.php/provide/vod/",
+             "spider": "https://szyyds.cn/tv/x.jpg;md5;4ce29ce2"}
+        kept, st = app._prepare_sites_for_output([s], {"strip_site_spider": True})
+        self.assertNotIn("spider", kept[0])
+        self.assertEqual(st["spider_stripped"], 1)
+        self.assertEqual(st["spider_relative"], 0, "http spider 不算相对路径")
+
+    def test_keep_spider_on_real_crawler(self):
+        s = {"key": "csp_Wogg", "name": "Wogg", "type": 3, "api": "csp_Wogg",
+             "spider": "./spider.jar;md5;abc"}
+        kept, st = app._prepare_sites_for_output([s], {"strip_site_spider": True})
+        self.assertEqual(kept[0]["spider"], "./spider.jar;md5;abc", "真爬虫源必须保留 spider")
+        self.assertEqual(kept[0]["key"], "csp_Wogg", "真爬虫源 key 前缀不能改")
+        self.assertEqual(st["spider_stripped"], 0)
+
+    def test_strip_disabled_keeps_spider(self):
+        s = {"key": "a", "name": "a", "type": 1, "api": "http://x/api.php", "spider": "./a.jar"}
+        kept, _ = app._prepare_sites_for_output([s], {"strip_site_spider": False})
+        self.assertEqual(kept[0]["spider"], "./a.jar")
+
+    def test_drop_fake_site(self):
+        sites = [
+            {"key": "公告", "name": "更新公告", "type": 1,
+             "api": "https://7952.kstore.vip/JAR/lib/genxin.json"},
+            {"key": "正常", "name": "正常站", "type": 1,
+             "api": "http://x.com/api.php/provide/vod/"},
+        ]
+        kept, st = app._prepare_sites_for_output(sites, {"drop_fake_sites": True})
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(kept[0]["key"], "正常")
+        self.assertEqual(st["fake_dropped"], 1)
+        self.assertIn("更新公告", st["fake_sites"])
+
+    def test_fake_site_disabled_keeps(self):
+        sites = [{"key": "公告", "name": "更新公告", "type": 1,
+                  "api": "https://x/genxin.json"}]
+        kept, _ = app._prepare_sites_for_output(sites, {"drop_fake_sites": False})
+        self.assertEqual(len(kept), 1)
+
+    def test_csp_key_prefix_renamed(self):
+        sites = [
+            {"key": "csp_非凡资源", "name": "非凡", "type": 1,
+             "api": "http://ffzy1.tv/api.php/provide/vod/"},
+            {"key": "csp_xml_光速", "name": "光速", "type": 1,
+             "api": "https://api.guangsuapi.com/api.php/provide/vod/"},
+        ]
+        kept, st = app._prepare_sites_for_output(sites, {"strip_csp_key_prefix": True})
+        self.assertEqual(kept[0]["key"], "非凡资源")
+        self.assertEqual(kept[1]["key"], "光速")
+        self.assertEqual(st["csp_key_renamed"], 2)
+
+    def test_csp_key_no_collision(self):
+        sites = [
+            {"key": "csp_光速", "name": "a", "type": 1, "api": "http://x1/api.php"},
+            {"key": "csp_xml_光速", "name": "b", "type": 1, "api": "http://x2/api.php"},
+        ]
+        kept, _ = app._prepare_sites_for_output(sites, {"strip_csp_key_prefix": True})
+        self.assertNotEqual(kept[0]["key"], kept[1]["key"], "改写后 key 必须仍唯一")
+
+    def test_csp_key_kept_when_disabled(self):
+        sites = [{"key": "csp_非凡资源", "name": "非凡", "type": 1,
+                  "api": "http://ffzy1.tv/api.php/provide/vod/"}]
+        kept, _ = app._prepare_sites_for_output(sites, {"strip_csp_key_prefix": False})
+        self.assertEqual(kept[0]["key"], "csp_非凡资源")
+
+    def test_duplicate_keys_deduped(self):
+        """上游源本身有同名不同 api 的重复 key，TVBox 会让后者静默覆盖前者。"""
+        sites = [
+            {"key": "非凡", "name": "影视|非凡[直连]", "type": 1,
+             "api": "http://ffzy.tv/api.php/provide/vod/"},
+            {"key": "非凡", "name": "非凡┃影视", "type": 1,
+             "api": "http://cj.ffzyapi.com/api.php/provide/vod"},
+        ]
+        kept, st = app._prepare_sites_for_output(sites, {"dedup_site_keys": True})
+        keys = [s["key"] for s in kept]
+        self.assertEqual(len(keys), len(set(keys)), "输出 key 必须唯一")
+        self.assertEqual(kept[0]["key"], "非凡")
+        self.assertEqual(kept[1]["key"], "非凡_1")
+        self.assertEqual(st["key_deduped"], 1)
+
+    def test_dedup_disabled_keeps_duplicates(self):
+        sites = [{"key": "a", "name": "a", "type": 1, "api": "http://x1/api.php"},
+                 {"key": "a", "name": "b", "type": 1, "api": "http://x2/api.php"}]
+        kept, st = app._prepare_sites_for_output(sites, {"dedup_site_keys": False})
+        self.assertEqual(kept[0]["key"], kept[1]["key"])
+        self.assertEqual(st["key_deduped"], 0)
+
+    def test_combined_real_world_shape(self):
+        """复现线上真实形态：51/59 站带 spider、14 个相对路径、1 个假站、6 个 csp_ key。"""
+        sites = [
+            {"key": "csp_非凡资源", "name": "非凡", "type": 1,
+             "api": "http://ffzy1.tv/api.php/provide/vod/",
+             "spider": "./fty.jar;md5;3d161697458ecbcd2651a749db761ba1"},
+            {"key": "天堂", "name": "天堂", "type": 1,
+             "api": "http://caiji.dyttzyapi.com/api.php/provide/vod/",
+             "spider": "https://szyyds.cn/tv/x.jpg;md5;4ce29ce2"},
+            {"key": "裤佬体育", "name": "更新公告", "type": 1,
+             "api": "https://7952.kstore.vip/JAR/lib/genxin.json"},
+        ]
+        kept, st = app._prepare_sites_for_output(sites, {})
+        self.assertEqual(len(kept), 2, "假站必须剔除")
+        self.assertEqual(st["spider_stripped"], 2)
+        self.assertEqual(st["spider_relative"], 1)
+        self.assertEqual(st["fake_dropped"], 1)
+        for s in kept:
+            self.assertNotIn("spider", s)
+            self.assertFalse(str(s.get("key", "")).lower().startswith("csp_"))
+
+
 if __name__ == "__main__":
     unittest.main()

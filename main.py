@@ -50,6 +50,17 @@ DEFAULTS = {
     # 主订阅只留测活结果更好的站：默认只收真视频(vod)且耗时不超过 3 秒
     "main_top_n": 60,
     "main_exclude_spider": True,
+    # ===== jar 加载失败治理 =====
+    # 影视仓/TVBox 加载仓时先拉顶层 spider，本仓不托管 jar → 必须清空，否则报「jar加载失败」
+    "clear_global_spider": True,
+    # 剥离不需要 jar 的站点（type=0/1/4 采集站）上的 spider/spiderUrl/jar 字段
+    "strip_site_spider": True,
+    # 剔除 api 指向静态 json/txt 的假站（如「更新公告」），点开必然空白
+    "drop_fake_sites": True,
+    # 去掉非爬虫站点 key 上的 csp_ 前缀，避免改版客户端按 key 误判为爬虫源
+    "strip_csp_key_prefix": True,
+    # key 全局去重：TVBox 遇到重复 key 会让后者静默覆盖前者（上游源本身就有重复）
+    "dedup_site_keys": True,
     "main_min_probe_kind": "vod",
     "main_max_latency_ms": 3000,
     "keep_lives": True,
@@ -1278,6 +1289,80 @@ def pick_main_sites(alive_sites, cfg, include_adult=False):
     return ranked, (ranked[:top_n] if top_n > 0 else list(ranked))
 
 
+def _site_needs_jar(site):
+    """站点是否真的需要 spider(jar) 才能工作。
+
+    只有 type=3 或 api 形如 csp_*/js 的爬虫源才依赖 jar。
+    type=0/1/4 的采集站（api 是 http 采集接口）首页列表不依赖 spider，
+    带的 spider 字段只是上游遗留的播放解析增强，影视仓/TVBox 加载它会触发
+    「jar加载失败」——尤其相对路径（./x.jar）在订阅仓库里必然 404。
+    """
+    api = str(site.get("api") or site.get("url") or "").strip().lower()
+    if api.startswith("csp_") or api.startswith("js") or api.endswith(".js"):
+        return True
+    return str(site.get("type")) == "3"
+
+
+def _spider_is_relative(spider):
+    """spider 值是否是相对路径（相对订阅所在目录，本仓库必然 404）。"""
+    return str(spider or "").strip().startswith(("./", "../", "/"))
+
+
+def _strip_unneeded_spider(site, cfg):
+    """剥离站点级 spider/spiderUrl/jar 中必然加载失败的项。
+
+    返回被剥离的字段名列表（用于报告统计）。
+    规则：
+      - 站点真的需要 jar（type=3 / csp_* / *.js）→ 全部保留，不动
+      - 相对路径 spider（./x.jar）→ 必然 404，一律剥离
+      - http spider 但站点不需要 jar → 剥离（避免电视端下载失败报错）
+    """
+    if _site_needs_jar(site):
+        return []
+    if not cfg.get("strip_site_spider", True):
+        return []
+    dropped = []
+    for k in ("spider", "spiderUrl", "jar"):
+        if site.get(k):
+            site.pop(k, None)
+            dropped.append(k)
+    return dropped
+
+
+def _is_fake_site(site):
+    """站点 api 指向静态 JSON 文件而非 CMS 采集接口 → 假站（点开必然空白）。
+
+    典型：上游把「更新公告」写成 type=1 站点，api 指向一个 .json 文件，
+    影视仓按 CMS 协议请求 ac=list 拿不到影片列表。
+    """
+    api = str(site.get("api") or site.get("url") or "").strip().lower()
+    api = api.split("?")[0].rstrip("/")
+    return api.endswith(".json") or api.endswith(".txt")
+
+
+def _normalize_site_key(site, cfg):
+    """去掉 key 上的 csp_ 前缀，避免改版客户端按 key 前缀误判为爬虫源。
+
+    仅在站点本身不需要 jar 时改写（真爬虫源的 key 必须保留 csp_ 前缀，
+    部分客户端靠它定位 jar 内的类）。唯一性交给 _prepare_sites_for_output
+    统一去重，这里不处理，避免与去重逻辑重复加序号。
+    """
+    if not cfg.get("strip_csp_key_prefix", True):
+        return False
+    if _site_needs_jar(site):
+        return False
+    key = str(site.get("key") or "")
+    low = key.lower()
+    if not low.startswith("csp_"):
+        return False
+    new = key[8:] if low.startswith("csp_xml_") else key[4:]
+    new = new.strip() or key
+    if new == key:
+        return False
+    site["key"] = new
+    return True
+
+
 def build_base_config(leaves, cfg):
     """以第一个有效单仓配置为模板，按需保留 lives/parses。"""
     base = {}
@@ -1285,6 +1370,12 @@ def build_base_config(leaves, cfg):
         if isinstance(leaf["config"], dict):
             base = dict(leaf["config"])
             break
+    # 顶层 spider：本仓不托管任何 jar，且产物里没有需要 jar 的站点时必须清空。
+    # 留着 ./ztha.jar 这类相对路径会让影视仓在加载仓时先拉 jar → 404 → 「jar加载失败」。
+    if cfg.get("clear_global_spider", True):
+        if base.get("spider"):
+            log("已清空顶层 spider（原值 %s，本仓不托管 jar）" % str(base["spider"])[:60])
+        base["spider"] = ""
     if not cfg.get("keep_lives"):
         base.pop("lives", None)
     elif cfg.get("filter_blocked_lives", True):
@@ -1331,6 +1422,47 @@ def _clean_site_for_output(s, cfg):
         if crawler_tag not in nm:
             s["name"] = crawler_tag + nm
     return s, is_ad, is_crawler, restored
+
+
+def _prepare_sites_for_output(sites, cfg):
+    """输出前的站点级治理：剔除假站、剥离必然加载失败的 spider、改写 csp_ key、key 去重。
+
+    就地修改传入的站点对象，返回 (保留的站点列表, 统计 dict)。
+    """
+    stats = {"fake_sites": [], "spider_stripped": 0, "spider_relative": 0,
+             "csp_key_renamed": 0, "fake_dropped": 0, "key_deduped": 0,
+             "crawler_kept": 0}
+    kept = []
+    seen = set()
+    for s in sites:
+        if cfg.get("drop_fake_sites", True) and _is_fake_site(s):
+            stats["fake_sites"].append(str(s.get("name") or s.get("key") or ""))
+            stats["fake_dropped"] += 1
+            continue
+        # 先记下是否相对路径，再剥离——剥离后字段就没了。
+        # 只统计「确实被剥离」的站，避免把保留 spider 的真爬虫源也算进相对路径数。
+        was_relative = any(_spider_is_relative(s.get(k)) for k in ("spider", "spiderUrl"))
+        if _strip_unneeded_spider(s, cfg):
+            stats["spider_stripped"] += 1
+            if was_relative:
+                stats["spider_relative"] += 1
+        elif _site_needs_jar(s):
+            stats["crawler_kept"] += 1
+        if _normalize_site_key(s, cfg):
+            stats["csp_key_renamed"] += 1
+        # key 必须全局唯一：TVBox 遇到重复 key 会让后者静默覆盖前者。
+        # 上游源本身就有重复（同名不同 api），这里统一加序号去重。
+        if cfg.get("dedup_site_keys", True):
+            key = str(s.get("key") or "")
+            if key and key in seen:
+                base, n = key, 1
+                while "%s_%d" % (base, n) in seen:
+                    n += 1
+                s["key"] = "%s_%d" % (base, n)
+                stats["key_deduped"] += 1
+        seen.add(str(s.get("key") or ""))
+        kept.append(s)
+    return kept, stats
 
 
 def _make_sub(base, sites, cfg, placement, stamp, extra=None):
@@ -1395,6 +1527,30 @@ def merge_subscription(leaves, alive_sites, cfg):
 
     # 主订阅入选站：按分层优先级顺序（可见站优先，其余存活站补足），取清理后的对象
     main_pool = [cleaned_by_id[id(s)] for s in main_selected]
+
+    # 输出前站点级治理：剔除假站、剥离必然 404 的 spider、改写 csp_ key。
+    # 必须在 main_pool 取完之后做——main_pool 与 normal_sites 共享同一批对象引用，
+    # 就地修改会同时作用于两者；剔除假站时两边都要同步过滤。
+    normal_sites, _st = _prepare_sites_for_output(normal_sites, cfg)
+    main_pool = [s for s in main_pool if not _is_fake_site(s)] if cfg.get("drop_fake_sites", True) else main_pool
+    if cfg.get("drop_fake_sites", True):
+        adult_sites = [s for s in adult_sites if not _is_fake_site(s)]
+        adult_pool = [s for s in adult_pool if not _is_fake_site(s)]
+    if _st["fake_dropped"]:
+        log("已剔除 %d 个假站（api 指向静态 json/txt，非 CMS 采集接口）: %s"
+            % (_st["fake_dropped"], "、".join(_st["fake_sites"][:5])))
+    if _st["spider_stripped"]:
+        log("已剥离 %d 个站点的 spider 字段（其中 %d 个为必然 404 的相对路径）"
+            % (_st["spider_stripped"], _st["spider_relative"]))
+    if _st["crawler_kept"]:
+        log("保留 %d 个真爬虫源的 spider（type=3 / api=csp_*，站点确实依赖 jar）"
+            % _st["crawler_kept"])
+    if _st["csp_key_renamed"]:
+        log("已改写 %d 个站点的 csp_ key 前缀（站点本身不需要 jar，避免客户端误判）"
+            % _st["csp_key_renamed"])
+    if _st["key_deduped"]:
+        log("已去重 %d 个重复 key（TVBox 遇到重复 key 会让后者静默覆盖前者）"
+            % _st["key_deduped"])
 
     stamp = time.strftime("%Y-%m-%d %H:%M:%S")
     # 全量订阅：所有常规站点，按传入顺序（已按速度排序）

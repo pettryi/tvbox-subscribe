@@ -36,6 +36,7 @@ def main():
 
     sites = sub.get("sites", [])
     kept, dropped = [], []
+    used_keys = set()
     for s in sites:
         if str(s.get("type")) != "1":
             dropped.append((s.get("name"), "type=%s 非标准CMS" % s.get("type")))
@@ -47,9 +48,22 @@ def main():
         if "at/xml" in api.lower() or api.lower().endswith("/xml/"):
             dropped.append((s.get("name"), "XML接口"))
             continue
+        # 假站：api 指向静态 json/txt 而非 CMS 采集接口，点开必然空白
+        if api.split("?")[0].rstrip("/").lower().endswith((".json", ".txt")):
+            dropped.append((s.get("name"), "api 指向静态文件，非 CMS 采集接口"))
+            continue
         clean = dict(s)
-        for k in ("spider", "spiderUrl", "categories", "_leaf_spider"):
+        for k in ("spider", "spiderUrl", "jar", "categories", "_leaf_spider"):
             clean.pop(k, None)
+        # 去掉 csp_ key 前缀：站点不需要 jar，避免改版客户端按 key 误判为爬虫源
+        key = str(clean.get("key") or "")
+        low = key.lower()
+        if low.startswith("csp_"):
+            new = key[8:] if low.startswith("csp_xml_") else key[4:]
+            new = new.strip() or key
+            if new != key and new not in used_keys:
+                clean["key"] = new
+        used_keys.add(str(clean.get("key") or ""))
         kept.append(clean)
 
     out = dict(sub)
