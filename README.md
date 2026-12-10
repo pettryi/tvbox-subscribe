@@ -170,6 +170,21 @@ sources.txt 行数: 45
 
 ---
 
+## 可靠性治理（2026-12-10 迭代，借鉴 ym-tvbox / hebijunge / Lightconer）
+
+- **三态探活**：`alive` / `dead` / `uncertain`。403/429/5xx/超时/TLS 失败算「不确定」，保留进全量但不进主订阅；只有 404/410、永久 DNS 失败、确认非视频内容才是 `dead` 候选。dead 需**同轮二次确认 + 连续 2 次**（`probe_fail_limit`）才剔除，同一天只计一次。
+- **失败记忆不泄露源地址**：`output/probe_history.json` 只存站点 URL 规范键的 SHA-256 指纹前 16 位和计数，不存明文地址；通过则清零。
+- **回归熔断**：本轮主订阅/全量站点数低于 3，或较上一版缩水超过 20%（`guard_regression_ratio`），不写任何订阅文件，保留上一版；状态文件照常更新，`status.json.guard` 写明原因。Actions 提交步骤读到熔断标记会跳过提交。
+- **原子写**：所有产物同目录 `.tmp` → fsync → 回读校验 → `os.replace`；校验失败旧文件保持不变。
+- **URL 规范键**：剥 GitHub 代理前缀、host 小写去 www/默认端口、剥 `ac/pg/wd` 等探活参数，**path 大小写保留**（避免把两个不同接口误合并）。
+- **TLS**：默认严格校验证书；仅对该 host 显式降级一次并写进报告（`tls_verify` / `tls_insecure_fallback`），不再静默忽略全部证书错误。
+- **脚本依赖治理**：预收集 `jar;md5;hex` 针脚，同一 URL 针脚冲突统一为首次值，无 pin 继承已知 pin；`http://` 且无 pin 的 jar 可开关剔除（默认关，避免一次性误伤）。不下载、不执行 jar/js。
+- **多仓/状态产物**：`output/subscribe_multi.json`（主/全量/电视版/成人版索引）、`output/shield.json`（徽章数据）、`output/mirrors.json`（raw/ghproxy/jsDelivr/Gitee 候选，**未做可达性探测**）。
+
+相关开关都在 `config.json`，默认值即上述行为；`jar_drop_http_unpinned` 设为 `true` 前建议先在测试环境观察一轮熔断结果。离线回归：`python -m unittest -v test_governance test_pipeline_e2e`。
+
+---
+
 ## 文件说明
 
 | 文件 | 作用 |
@@ -183,6 +198,8 @@ sources.txt 行数: 45
 | `output/subscribe.json` | 主订阅（Top 60），按接入速度排序的最快 60 站，影视仓填此地址流畅不卡；由定时任务自动更新 |
 | `output/subscribe_all.json` | 全量订阅，全部存活站按速度排序；站点多但加载较慢，按需选用 |
 | `output/status.json` | 机器可读测活摘要（耗时分位数、各层数量、主订阅排行），用于按真实结果调 Top N 和阈值 |
+| `governance.py` | 治理层：三态判定、失败记忆、熔断、原子写、jar pin、多仓/徽章/镜像产物 |
+| `test_governance.py` / `test_pipeline_e2e.py` | 离线回归测试（23 项单元 + 本地 HTTP 两轮端到端） |
 | `check.py` / `web_check.py` | 本地手动测活工具 |
 | `discover.py` | 从种子渠道发现新候选源 |
 

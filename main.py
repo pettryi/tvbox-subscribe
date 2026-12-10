@@ -29,7 +29,11 @@ import urllib.error
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from urllib.parse import quote, urlparse
 
+import governance as gov
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# TLS 降级过的 host 只记本次运行，不写进订阅；状态报告会列出。
+TLS_INSECURE_HOSTS = set()
 
 # 兜底默认配置（config.json 里没有的字段用这里的值）
 DEFAULTS = {
@@ -51,6 +55,24 @@ DEFAULTS = {
     "keep_lives": True,
     "keep_parses": True,
     "min_sites": 1,
+    # ===== 治理开关（借鉴 ym-tvbox / hebijunge / Lightconer）=====
+    "tls_verify": True,              # 默认校验证书；失败按 tls_insecure_fallback 显式降级并记录
+    "tls_insecure_fallback": True,   # 仅对该 host 降级一次，且写进状态报告
+    "probe_fail_limit": 2,           # 连续 N 次确认失效才真正剔除（同日只计一次）
+    "probe_confirm_dead": True,      # 同轮对 dead 候选做一次低并发二次确认
+    "probe_confirm_workers": 4,
+    "probe_history": "output/probe_history.json",  # 只存指纹+计数，不存站点地址
+    "guard_enabled": True,
+    "guard_min_main_sites": 3,
+    "guard_min_all_sites": 3,
+    "guard_regression_ratio": 0.8,   # 较上版缩水超过 20% 则保留旧订阅
+    "jar_drop_http_unpinned": False, # 严格安全模式：http jar 无 md5 pin 则剔除（默认关，避免误伤）
+    "repo": "",                      # 多仓/镜像地址用；为空时取 GITHUB_REPOSITORY
+    "branch": "main",
+    "gitee_repo": "",                # 例如 pettryi/tvbox-subscribe
+    "multi_output": "output/subscribe_multi.json",
+    "badge_output": "output/shield.json",
+    "mirrors_output": "output/mirrors.json",
     "min_body": 20,
     "user_agent": "Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 "
                   "(KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36",
@@ -143,11 +165,34 @@ def load_config(path):
     return cfg
 
 
-def make_opener(timeout):
+def make_opener(timeout, insecure=False):
+    """默认严格校验 TLS；只有显式降级的 host 才关闭校验（并记录）。"""
     ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE  # 兼容部分自签/过期证书的源站
+    if insecure:
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
     return urllib.request.build_opener(urllib.request.HTTPSHandler(context=ctx)), timeout
+
+
+def _is_tls_error(e):
+    seen, stack = set(), [e]
+    while stack:
+        x = stack.pop()
+        if x is None or id(x) in seen:
+            continue
+        seen.add(id(x))
+        if isinstance(x, ssl.SSLError):
+            return True
+        s = str(x).lower()
+        if ("certificate verify failed" in s or "ssl:" in s
+                or "certificate is not trusted" in s or "tlsv1" in s):
+            return True
+        reason = getattr(x, "reason", None)
+        if reason:
+            stack.append(reason)
+        if isinstance(x, OSError) and x.args:
+            stack.extend(a for a in x.args if isinstance(a, BaseException))
+    return False
 
 
 def normalize_url(url):
@@ -208,7 +253,12 @@ def http_get(url, cfg, timeout=None):
     timeout = timeout or cfg["timeout"]
     url = normalize_url(url)
     retries = int(cfg.get("retries", 0))
-    opener, _ = make_opener(timeout)
+    try:
+        host = urlparse(url).hostname or ""
+    except Exception:
+        host = ""
+    insecure = (host in TLS_INSECURE_HOSTS) or (not cfg.get("tls_verify", True))
+    opener, _ = make_opener(timeout, insecure=insecure)
     last_err = None
     tried = set()
 
@@ -241,6 +291,15 @@ def http_get(url, cfg, timeout=None):
                 pass
         except Exception as e:
             last_err = str(e)
+            # TLS 校验失败：只对这一台 host 显式降级一次，并记录下来供审计。
+            # 不去静默信任所有证书（旧行为），也不把校验失败伪装成成功。
+            if (_is_tls_error(e) and not insecure and host
+                    and cfg.get("tls_insecure_fallback", True)):
+                TLS_INSECURE_HOSTS.add(host)
+                log("TLS 校验失败，按配置降级该 host: %s" % host)
+                insecure = True
+                opener, _ = make_opener(timeout, insecure=True)
+                continue
             # 纯网络错误：尝试切换协议再要一次（只切一次）
             if cfg.get("probe_scheme_fallback", True):
                 alt = alt_scheme(target)
@@ -592,7 +651,7 @@ def build_home_urls(api):
     return out
 
 
-def probe_home_visible(api, cfg):
+def probe_home_visible(api, cfg, status_out=None):
     """按影视仓加载首页的方式（列表接口）判活一个 http api。
 
     返回 (是否拿到真视频, 说明, 耗时ms, 是否网络错误)。
@@ -607,6 +666,8 @@ def probe_home_visible(api, cfg):
     any_http = False  # 是否至少有一个形态真正拿到了 HTTP 响应（区别于全网络错误）
     for url in build_home_urls(api):
         text, status, err = http_get(url, cfg)
+        if status_out is not None:
+            status_out["status"] = status or 0
         if err or text is None:
             last_note = err or "请求失败"
             continue
@@ -731,7 +792,7 @@ def classify_content(body, cfg):
     return "invalid", "非视频源内容(%d 字节)" % len(text)
 
 
-def _probe_http(api, keyword, cfg):
+def _probe_http(api, keyword, cfg, status_out=None):
     """用单个关键词探测一个 http api，返回 (ok, note, kind)。
 
     kind: 'vod' 真视频 / 'empty' 标准空结果 / 'invalid' 内容无效 /
@@ -739,6 +800,8 @@ def _probe_http(api, keyword, cfg):
     """
     url = build_probe_url(api, keyword)
     text, status, err = http_get(url, cfg)
+    if status_out is not None:
+        status_out["status"] = status or 0
     if err or text is None:
         return False, err or "请求失败", "error"
     body = text.strip()
@@ -789,15 +852,17 @@ def probe_http_api(api, cfg, site=None):
     kws = kws[:max(1, limit)]
 
     empty_notes, bad_notes, first_err = [], [], ""
+    state = {}
 
     def _finish(ok, note, got_vod):
         if site is not None:
+            site["_last_status"] = int(state.get("status", 0) or 0)
             site["_latency_ms"] = int(round((time.time() - t0) * 1000))
             site["_probe_kind"] = "vod" if got_vod else ("empty" if ok else "fail")
         return ok, note, got_vod
 
     for idx, kw in enumerate(kws):
-        ok, note, kind = _probe_http(api, kw, cfg)
+        ok, note, kind = _probe_http(api, kw, cfg, status_out=state)
         if kind == "vod" and ok:
             return _finish(True, note, True)
         if kind == "empty" and ok:
@@ -978,6 +1043,8 @@ def probe_site(site, cfg):
     """
     site["_latency_ms"] = 0
     site["_probe_kind"] = "fail"
+    site["_last_status"] = 0
+    site["_verdict"] = "uncertain"
     site["_home_visible"] = False
     api = site.get("api") or site.get("url") or ""
     if not api:
@@ -993,7 +1060,9 @@ def probe_site(site, cfg):
     # 影视仓标准：先用「列表接口」判活（首页能否列出视频）。
     # 只有列表接口拿到真视频，才标记 _home_visible=True，才可能进主订阅。
     if cfg.get("home_list_check", True):
-        vis, vis_note, vis_ms, net_err = probe_home_visible(api, cfg)
+        home_state = {}
+        vis, vis_note, vis_ms, net_err = probe_home_visible(api, cfg, status_out=home_state)
+        site["_last_status"] = int(home_state.get("status", 0) or 0)
         if vis:
             site["_latency_ms"] = vis_ms
             site["_probe_kind"] = "vod"
@@ -1014,9 +1083,12 @@ def probe_site(site, cfg):
 
 
 def site_key(site):
-    api = site.get("api") or site.get("url") or ""
-    p = urlparse(api)
-    return (p.netloc + p.path).lower().rstrip("/")
+    """站点身份键：代理剥离 + host 小写 + 去默认端口/探测参数；path 大小写保留。
+
+    借鉴 ym-tvbox probe_key：旧实现把整个 URL 转小写，会把 path 大小写不同的
+    两个接口合并；忽略 ?ac=/pg= 等探测参数，避免同一接口重复出现。
+    """
+    return gov.canonical_api(site.get("api") or site.get("url") or "")
 
 
 def dedupe_sites(sites):
@@ -1169,6 +1241,8 @@ def _clean_site_for_output(s, cfg):
     s.pop("_latency_ms", None)   # 速度数据不写进订阅文件
     s.pop("_probe_kind", None)
     s.pop("_home_visible", None)
+    for k in ("_verdict", "_last_status", "_fingerprint", "_dead_streak", "_exclude"):
+        s.pop(k, None)
     if is_ad:
         s["name"] = mark_adult_name(s.get("name", ""), cfg)
     # 爬虫源在名称前加标注，便于在影视仓里识别（接口已还原的不标）。
@@ -1273,41 +1347,35 @@ def merge_subscription(leaves, alive_sites, cfg):
     return main_sub, full_sub, None, len(adult_sites)
 
 
-def write_output(cfg, subscription, report_lines, adult_subscription=None, full_subscription=None):
+def write_output(cfg, subscription, report_lines, adult_subscription=None,
+                 full_subscription=None, extra_outputs=None):
+    """全部产物原子写：中途失败不会留下半截 JSON 覆盖正常订阅。"""
     def resolve(p):
         return p if os.path.isabs(p) else os.path.join(BASE_DIR, p)
 
-    # 主订阅（Top N）
-    p = resolve(cfg["output"])
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    with open(p, "w", encoding="utf-8") as f:
-        json.dump(subscription, f, ensure_ascii=False, indent=2)
-    log("已写出主订阅: %s (%d 站)" % (cfg["output"], len(subscription.get("sites", []))))
+    def valid_sub(d):
+        return isinstance(d, dict) and isinstance(d.get("sites"), list)
 
-    # 全量订阅（所有存活站，按速度排序）
-    all_path = cfg.get("all_output", "output/subscribe_all.json")
+    targets = [(cfg["output"], subscription, valid_sub)]
     if full_subscription is not None:
-        ap = resolve(all_path)
-        os.makedirs(os.path.dirname(ap), exist_ok=True)
-        with open(ap, "w", encoding="utf-8") as f:
-            json.dump(full_subscription, f, ensure_ascii=False, indent=2)
-        log("已写出全量订阅: %s (%d 站)" % (all_path, len(full_subscription.get("sites", []))))
-
-    # 成人订阅（单独存放）
-    adult_path = cfg.get("adult_output", "output/subscribe_adult.json")
+        targets.append((cfg.get("all_output", "output/subscribe_all.json"), full_subscription, valid_sub))
     if adult_subscription is not None:
-        ap = resolve(adult_path)
-        os.makedirs(os.path.dirname(ap), exist_ok=True)
-        with open(ap, "w", encoding="utf-8") as f:
-            json.dump(adult_subscription, f, ensure_ascii=False, indent=2)
-        log("已写出成人订阅: %s (%d 站)" % (adult_path, len(adult_subscription.get("sites", []))))
-
-    # 报告
-    p = resolve(cfg["status"])
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    with open(p, "w", encoding="utf-8") as f:
-        f.write("\n".join(report_lines) + "\n")
-    log("已写出报告: %s" % cfg["status"])
+        targets.append((cfg.get("adult_output", "output/subscribe_adult.json"), adult_subscription, valid_sub))
+    for path, obj in (extra_outputs or []):
+        targets.append((path, obj, lambda d: isinstance(d, dict)))
+    all_ok = True
+    for path, obj, check in targets:
+        ok, err = gov.write_json_atomic(resolve(path), obj, expect=check)
+        if ok:
+            log("已写出: %s" % path)
+        else:
+            all_ok = False
+            log("写入失败(%s): %s；旧文件保持不变" % (path, err))
+    ok, err = gov.write_text_atomic(resolve(cfg["status"]), "\n".join(report_lines) + "\n")
+    if not ok:
+        all_ok = False
+        log("报告写入失败: %s" % err)
+    return all_ok
 
 
 def main():
@@ -1336,6 +1404,11 @@ def main():
 
     all_sites, adult_count, merged_dupes, merge_samples = collect_sites(leaves, cfg)
     total = len(all_sites)
+    # jar/js 依赖治理：pin 预收集 → 同址统一 → http 无 pin 可剔除（开关默认关）
+    script_stats = gov.govern_scripts(all_sites, cfg)
+    log("脚本依赖治理: 收集 %d 个 pin，统一 %d，继承 %d，剔除 %d" % (
+        script_stats["pins"], script_stats["unified"],
+        script_stats["inherited"], script_stats["dropped"]))
     amode = adult_mode(cfg)
     adult_label = "标注纳入测活" if amode == "mark" else "过滤"
     log("共提取站点 %d 个（成人%s %d，预去重合并 %d）" % (
@@ -1367,10 +1440,11 @@ def main():
             depth, md_cell(url), md_cell(mask_if_adult(name, cfg)), md_cell(status)))
     report.append("")
 
-    # 2) 并发测活
+    # 2) 并发测活（三态判定：alive / dead / uncertain）
     log("开始并发测活(线程=%s)..." % cfg["workers"])
     alive = []
     details = []
+    dead_candidates = []
     with ThreadPoolExecutor(max_workers=int(cfg["workers"])) as ex:
         futures = {ex.submit(probe_site, s, cfg): s for s in all_sites}
         for i, fut in enumerate(as_completed(futures), 1):
@@ -1379,13 +1453,63 @@ def main():
                 ok, why = fut.result()
             except Exception as e:
                 ok, why = False, str(e)
+            v = gov.verdict_of(status=s.get("_last_status", 0),
+                               err="" if ok else why,
+                               kind=s.get("_probe_kind", ""), note=why, ok=ok)
+            s["_verdict"] = v
             srcs = s.get("_sources") or ([s["_source"]] if s.get("_source") else [])
             details.append((ok, s.get("name", "?"), " + ".join(srcs[:3]), why,
                             s.get("api", ""), bool(s.get("_adult"))))
-            if ok:
+            if ok or v == "uncertain":
+                # uncertain 也保留进全量：运行节点的 403/超时≠用户网络不可用。
                 alive.append(s)
+            elif v == "dead":
+                dead_candidates.append(s)
             if i % 30 == 0 or i == total:
-                log("测活进度 %d/%d，当前存活 %d" % (i, total, len(alive)))
+                log("测活进度 %d/%d，当前保留 %d" % (i, total, len(alive)))
+
+    history_path = (cfg.get("probe_history") or "output/probe_history.json")
+    history_path = history_path if os.path.isabs(history_path) else os.path.join(BASE_DIR, history_path)
+    history = gov.load_history(history_path)
+
+    # 同轮二次确认：只有两次都确认 dead 才算失败候选，避免单次抖动误删。
+    if cfg.get("probe_confirm_dead", True) and dead_candidates:
+        light = dict(cfg)
+        light["probe_keyword_limit"] = 1
+        light["timeout"] = min(int(cfg.get("timeout", 6) or 6), 4)
+        still_dead = []
+        with ThreadPoolExecutor(max_workers=max(1, int(cfg.get("probe_confirm_workers", 4)))) as ex:
+            futs = {ex.submit(probe_site, s, light): s for s in dead_candidates}
+            for fut in as_completed(futs):
+                s = futs[fut]
+                try:
+                    ok2, why2 = fut.result()
+                except Exception as e:
+                    ok2, why2 = False, str(e)
+                if ok2:
+                    gov.revoke_today_dead(s, history)
+                    s["_verdict"] = "alive"
+                    alive.append(s)
+                    continue
+                v2 = gov.verdict_of(status=s.get("_last_status", 0), err=why2,
+                                    kind=s.get("_probe_kind", ""), note=why2, ok=False)
+                if v2 != "dead":
+                    gov.revoke_today_dead(s, history)
+                    s["_verdict"] = "uncertain"
+                    s["_probe_kind"] = "uncertain"
+                    alive.append(s)
+                else:
+                    s["_verdict"] = "dead"
+                    still_dead.append(s)
+        log("二次确认：%d 个 dead 候选，%d 个仍确认失效" % (
+            len(dead_candidates), len(still_dead)))
+
+    # 跨运行连续失败记忆：达到 fail_limit 才真正剔除；同日只计一次。
+    verdict_stats = gov.apply_history(all_sites, history, cfg)
+    alive = [s for s in alive if not s.get("_exclude")]
+    log("三态汇总: alive=%d dead=%d uncertain=%d 本轮剔除=%d" % (
+        verdict_stats["alive"], verdict_stats["dead"],
+        verdict_stats["uncertain"], verdict_stats["excluded"]))
 
     alive = dedupe_sites(alive)
     alive = sort_sites_by_speed(alive)   # 按接入速度从高到低排序
@@ -1405,6 +1529,13 @@ def main():
     report.append("")
     crawler_alive = [d for d in details if d[0] and "爬虫源" in (d[3] or "")]
     crawler_restored = [d for d in crawler_alive if "接口还原有效" in (d[3] or "")]
+    report.append("- 三态判定: alive %d / dead %d / uncertain %d；连续失败 %d（本轮剔除）" % (
+        verdict_stats["alive"], verdict_stats["dead"],
+        verdict_stats["uncertain"], verdict_stats["excluded"]))
+    report.append("- 脚本依赖治理: pin %d / 统一 %d / 继承 %d / 剔除 %d" % (
+        script_stats["pins"], script_stats["unified"],
+        script_stats["inherited"], script_stats["dropped"]))
+    report.append("- TLS 降级 host: %s" % (", ".join(sorted(TLS_INSECURE_HOSTS)) or "无"))
     report.append("- 存活站点(去重后): %d" % len(alive))
     report.append("- 存活率: %.1f%%" % ((len(alive) / total * 100) if total else 0))
     report.append("- 其中成人内容存活(已标注): %d" % len(adult_alive_details))
@@ -1482,7 +1613,10 @@ def main():
             "存活" if ok else "失效", md_cell(disp), md_cell(api), md_cell(src), md_cell(why)))
 
     # 机器可读测活摘要：必须在 merge_subscription 清理站点内部字段之前生成
-    if cfg.get("status_json"):
+    sp_raw = cfg.get("status_json") or ""
+    sp = sp_raw if (sp_raw and os.path.isabs(sp_raw)) else os.path.join(BASE_DIR, sp_raw or "output/status.json")
+    stats = None
+    if sp_raw:
         lats = sorted(int(s.get("_latency_ms", 0) or 0) for s in alive)
 
         def _pct(p):
@@ -1534,11 +1668,10 @@ def main():
                 "kind": s.get("_probe_kind", ""),
                 "home_visible": bool(s.get("_home_visible")),
             })
-        sp = cfg["status_json"]
-        sp = sp if os.path.isabs(sp) else os.path.join(BASE_DIR, sp)
-        os.makedirs(os.path.dirname(sp), exist_ok=True)
-        with open(sp, "w", encoding="utf-8") as f:
-            json.dump(stats, f, ensure_ascii=False, indent=2)
+        stats["probe"] = verdict_stats
+        stats["scripts"] = script_stats
+        stats["tls_insecure_hosts"] = sorted(TLS_INSECURE_HOSTS)
+        gov.write_json_atomic(sp, stats)
         log("已写出测活摘要: %s" % cfg["status_json"])
 
     # 3) 生成订阅（主订阅Top N + 全量订阅 + 成人订阅）
@@ -1555,9 +1688,58 @@ def main():
     report.insert(3, "- 成人站点去向: %s（共 %d 个存活）" % (place_desc, adult_alive))
     report.insert(4, "- 订阅文件: 主订阅(Top N) %s；全量订阅 %s" % (cfg["output"], all_path))
 
-    write_output(cfg, subscription, report, adult_subscription, full_subscription)
+    def _resolve(p):
+        return p if os.path.isabs(p) else os.path.join(BASE_DIR, p)
+
+    counts = {"main": len(subscription.get("sites", [])),
+              "all": len(full_subscription.get("sites", [])) if full_subscription else 0}
+    prev = {"main": gov.read_counts(_resolve(cfg["output"])),
+            "all": gov.read_counts(_resolve(all_path))}
+    guard = (gov.decide_guard(cfg, counts, prev) if cfg.get("guard_enabled", True)
+             else {"aborted": False, "reasons": [], "counts": counts,
+                   "previous": prev, "disabled": True})
+    if guard["aborted"]:
+        report.insert(2, "- ⚠️ 回归熔断：%s；本轮不覆盖订阅文件" % "；".join(guard["reasons"]))
+    else:
+        report.insert(2, "- 回归熔断：通过（主 %d / 全量 %d；上版主 %d / 全量 %d）" % (
+            counts["main"], counts["all"], prev["main"], prev["all"]))
+    if stats is not None:
+        stats["guard"] = guard
+        gov.write_json_atomic(sp, stats)
+
+    # 熔断时只保留状态与失败记忆，订阅产物一个字节都不动。
+    if guard["aborted"]:
+        gov.write_text_atomic(_resolve(cfg["status"]), "\n".join(report) + "\n")
+        gov.write_json_atomic(history_path, history)
+        log("回归熔断：保留上一版订阅，仅写状态文件")
+        return 0
+
+    # 多仓索引 + 徽章 + 分发候选（镜像未探测，仅生成候选链接）。
+    # 产物路径必须是仓库内相对路径：绝对路径配置不能拼进公开订阅地址。
+    def _rel(p):
+        try:
+            r = os.path.relpath(p, BASE_DIR).replace("\\", "/")
+        except ValueError:  # Windows 跨盘符
+            r = ".."
+        return r if not r.startswith("..") else "output/" + os.path.basename(p)
+
+    subs = [("主订阅(推荐)", _rel(cfg["output"])), ("全量订阅", _rel(all_path))]
+    tv_path = "output/subscribe_tv.json"
+    if os.path.exists(_resolve(tv_path)):
+        subs.append(("电视纯净版", tv_path))
+    if adult_subscription is not None:
+        subs.append(("成人订阅", _rel(adult_path)))
+    extra_outputs = [
+        (cfg.get("multi_output", "output/subscribe_multi.json"), gov.build_multi(cfg, subs)),
+        (cfg.get("badge_output", "output/shield.json"), gov.build_badge(counts["main"])),
+        (cfg.get("mirrors_output", "output/mirrors.json"),
+         gov.build_mirrors(cfg, [(p, n) for n, p in subs])),
+    ]
+    ok = write_output(cfg, subscription, report, adult_subscription,
+                      full_subscription, extra_outputs=extra_outputs)
+    gov.write_json_atomic(history_path, history)
     log("完成。")
-    return 0 if alive else 2
+    return 0 if ok else 3
 
 
 if __name__ == "__main__":
