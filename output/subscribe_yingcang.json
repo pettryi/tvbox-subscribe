@@ -1,0 +1,16 @@
+{
+  "urls": [
+    {
+      "name": "电视纯净版(推荐)",
+      "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/subscribe_tv.json"
+    },
+    {
+      "name": "主订阅Top60(快速)",
+      "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/subscribe.json"
+    },
+    {
+      "name": "全量订阅(备用)",
+      "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/subscribe_all.json"
+    }
+  ]
+}
