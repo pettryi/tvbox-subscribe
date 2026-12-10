@@ -1,0 +1,39 @@
+{
+  "updated": "2026-12-10 16:46:58",
+  "pools": {
+    "4k": {
+      "count": 0,
+      "path": "",
+      "reason": "证据不足（需 >= 1 站）"
+    },
+    "1080p": {
+      "count": 3,
+      "path": "output/quality/subscribe_1080p.json",
+      "evidence_sample": [
+        {
+          "name": "🍊柚子资源",
+          "evidence": "1080"
+        },
+        {
+          "name": "🕹️淘片┃采集",
+          "evidence": "FHD"
+        },
+        {
+          "name": "💝分享迷你",
+          "evidence": "1080P"
+        }
+      ]
+    },
+    "720p": {
+      "count": 0,
+      "path": "",
+      "reason": "证据不足（需 >= 1 站）"
+    },
+    "sd": {
+      "count": 0,
+      "path": "",
+      "reason": "证据不足（需 >= 1 站）"
+    }
+  },
+  "_note": "画质证据来自测活响应的分辨率标注或播放抽查 HLS RESOLUTION；无证据不建池"
+}

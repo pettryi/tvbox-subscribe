@@ -1,0 +1,42 @@
+{
+  "urls": [
+    {
+      "name": "主订阅(推荐)",
+      "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/subscribe.json"
+    },
+    {
+      "name": "全量订阅",
+      "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/subscribe_all.json"
+    },
+    {
+      "name": "电视纯净版",
+      "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/subscribe_tv.json"
+    },
+    {
+      "name": "成人订阅",
+      "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/subscribe_adult.json"
+    },
+    {
+      "name": "画质池 1080P",
+      "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/quality/subscribe_1080p.json"
+    },
+    {
+      "name": "客户端 tvbox",
+      "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/clients/tvbox/video-recommended.json"
+    },
+    {
+      "name": "客户端 yingcang",
+      "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/clients/yingcang/video-recommended.json"
+    },
+    {
+      "name": "客户端 fongmi",
+      "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/clients/fongmi/video-recommended.json"
+    },
+    {
+      "name": "客户端 ok",
+      "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/clients/ok/video-recommended.json"
+    }
+  ],
+  "_generated": "2026-12-10 16:47:05",
+  "_note": "多仓索引；单仓内容由同一批测活结果生成"
+}
