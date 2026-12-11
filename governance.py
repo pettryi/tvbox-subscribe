@@ -473,8 +473,10 @@ def build_mirrors(cfg, files):
             "candidates": [
                 {"channel": "raw", "url": "https://raw.githubusercontent.com/" + rel},
                 {"channel": "ghproxy", "url": "https://ghproxy.net/https://raw.githubusercontent.com/" + rel},
+                # jsDelivr 的 GitHub 源格式必须是 gh/<owner>/<repo>@<branch>/<path>，
+                # 只取 owner（旧写法 repo.split("/")[0]）会漏掉仓库名导致 HTTP 400。
                 {"channel": "jsdelivr", "url": "https://cdn.jsdelivr.net/gh/%s@%s/%s" % (
-                    repo.split("/")[0], branch, path.lstrip("/"))},
+                    repo.strip("/"), branch, path.lstrip("/"))},
             ],
             "verified": False,
         })

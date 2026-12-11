@@ -181,7 +181,7 @@ sources.txt 行数: 45
 - **脚本依赖治理**：预收集 `jar;md5;hex` 针脚，同一 URL 针脚冲突统一为首次值，无 pin 继承已知 pin；`http://` 且无 pin 的 jar 可开关剔除（默认关，避免一次性误伤）。不下载、不执行 jar/js。
 - **影视仓专用多仓**（`output/subscribe_yingcang.json`）：影视仓/标准 TVBox 直接填这一个地址即可切换仓。纯 `{"urls":[{"name","url"}]}` 格式，只列 3 个标准单仓（电视纯净版→主订阅Top60→全量订阅），按稳定性排序、影视仓取第一个成功加载的仓；**不含成人仓/画质空池/客户端重复副本/猫影视 jar 分组**，子节点全是单仓、不套娃。开关 `yingcang_multi_enabled`。订阅地址：
   `https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/subscribe_yingcang.json`
-- **通用多仓/状态产物**：`output/subscribe_multi.json`（主/全量/电视版/成人版/画质池/客户端索引，信息全但与影视仓格式有差异，影视仓请用上面的专用文件）、`output/shield.json`（徽章数据）、`output/mirrors.json`（raw/ghproxy/jsDelivr/Gitee 候选 + `probe` 实测结果）。
+- **通用多仓/状态产物**：`output/subscribe_multi.json`（主/全量/电视版/画质池/客户端索引，信息全但与影视仓格式有差异，影视仓请用上面的专用文件；**默认不含成人订阅**——成人件只同步独立仓，公开仓没有该文件，列进去必然 404，可用 `multi_include_adult=true` 打开）、`output/shield.json`（徽章数据）、`output/mirrors.json`（raw/ghproxy/jsDelivr/Gitee 候选 + `probe` 实测结果；jsDelivr 地址格式为 `gh/<owner>/<repo>@<branch>/<path>`，缺仓库名会 400）。
 - **7 天衰减**（借鉴 hebijunge `validated_state.py`）：`probe_history.json` 同时记每日 `history`（alive=pass，其余=not_pass）。连续 3 日（`decay_watch_after_days`）不达标 → `watch`，默认不进主订阅；连续 7 日（`decay_out_after_days`）→ `out`，全量也剔除；任一日 alive 立即复位回捞。与连续失败计数叠加，`decay_enabled=false` 可关。
 - **画质池**：从测活响应的 `vod_remarks/vod_class/vod_tag` 等字段推断 `4k/1080p/720p/sd`，并读取 `tv_play_verify.py` 逐级收集的 HLS `RESOLUTION` 作实测证据（实测优先）。只建有证据且达到 `quality_pool_min_sites` 的池，产物在 `output/quality/`；无证据的档位只写原因，**不猜、不建空池**（与上游「4K 无 2160p 证据暂不建池」一致）。不下载视频、不依赖 ffprobe。
 - **分客户端版**：TVBox / 影视仓 / FongMi / OK 共用一份单仓配置（结构兼容，未做真机验证）；猫影视 CatVod 只收 `type=3`/`csp_`/`js` 且带 jar 的站，按 jar 指纹分组，产物在 `output/clients/`。

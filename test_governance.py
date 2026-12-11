@@ -218,6 +218,24 @@ class TestProducts(unittest.TestCase):
         channels = [c["channel"] for c in mirrors["items"][0]["candidates"]]
         self.assertEqual(channels, ["raw", "ghproxy", "jsdelivr"])
         self.assertFalse(mirrors["verified"])
+        # jsDelivr 必须带完整 owner/repo，只取 owner 会 400
+        jsd = next(c["url"] for c in mirrors["items"][0]["candidates"]
+                   if c["channel"] == "jsdelivr")
+        self.assertIn("gh/pettryi/tvbox-subscribe@main/", jsd)
+
+    def test_multi_excludes_adult_by_default(self):
+        """成人订阅只同步独立仓；公开多仓默认不列，避免必然 404 的死链。"""
+        cfg = {"repo": "pettryi/tvbox-subscribe", "branch": "main"}
+        subs_with_adult = [("主订阅", "output/subscribe.json"),
+                           ("成人订阅", "output/subscribe_adult.json")]
+        default = gov.build_multi(cfg, [s for s in subs_with_adult
+                                        if not (s[0] == "成人订阅"
+                                                and not cfg.get("multi_include_adult", False))])
+        self.assertEqual(len(default["urls"]), 1)
+        self.assertNotIn("成人", " ".join(u["name"] for u in default["urls"]))
+        enabled = dict(cfg, multi_include_adult=True)
+        opened = gov.build_multi(enabled, subs_with_adult)
+        self.assertEqual(len(opened["urls"]), 2)
 
 
 class TestDecay(unittest.TestCase):

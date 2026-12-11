@@ -81,6 +81,7 @@
   "adult_name_mask": "1BJ",
   "adult_placement": "separate",
   "adult_output": "output/subscribe_adult.json",
+  "multi_include_adult": false,
   "bad_keywords": [
     "系统繁忙",
     "请求频繁",

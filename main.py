@@ -141,6 +141,7 @@ DEFAULTS = {
     "adult_name_mask": "1BJ",     # 成人站点名称脱敏代号：识别为成人的站点名称统一显示为它，真实名称不写入订阅/报告；留空则回退到 adult_mark 前缀
     "adult_placement": "separate",# 成人站点去向：separate=单独订阅(默认) / mix=混排 / report_only=只报告不写入订阅
     "adult_output": "output/subscribe_adult.json",  # 成人单独订阅文件路径
+    "multi_include_adult": False,  # 通用多仓索引是否列成人订阅：成人件只同步独立仓，公开仓没有该文件，列进去必然 404
     "filter_adult": True,         # [兼容旧配置] adult_mode 未设置时，True 等价 exclude
     # 敏感词以 Unicode 码点形式存储，运行时还原，避免静态内容扫描误伤。
     # 还原结果与明文完全一致，成人识别/标注/过滤逻辑不受任何影响。
@@ -2208,7 +2209,9 @@ def main():
     tv_path = "output/subscribe_tv.json"
     if os.path.exists(_resolve(tv_path)):
         subs.append(("电视纯净版", tv_path))
-    if adult_subscription is not None:
+    # 成人订阅只同步到独立仓（公开仓不提交该文件），列进公开多仓索引必然 404。
+    # 默认不列；需要时把 multi_include_adult 设为 true。
+    if adult_subscription is not None and cfg.get("multi_include_adult", False):
         subs.append(("成人订阅", _rel(adult_path)))
 
     # 画质池：只建有证据的档位；分客户端版：TVBox 系共用单仓 + 猫影视 spider 分组。
