@@ -13,16 +13,12 @@
       "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/subscribe_tv.json"
     },
     {
-      "name": "成人订阅",
-      "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/subscribe_adult.json"
+      "name": "画质池 4K",
+      "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/quality/subscribe_4k.json"
     },
     {
       "name": "画质池 1080P",
       "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/quality/subscribe_1080p.json"
-    },
-    {
-      "name": "画质池 720P",
-      "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/quality/subscribe_720p.json"
     },
     {
       "name": "客户端 tvbox",
@@ -41,6 +37,6 @@
       "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/clients/ok/video-recommended.json"
     }
   ],
-  "_generated": "2026-12-11 02:14:20",
+  "_generated": "2026-12-11 07:38:51",
   "_note": "多仓索引；单仓内容由同一批测活结果生成"
 }

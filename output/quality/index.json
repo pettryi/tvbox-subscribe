@@ -1,10 +1,15 @@
 {
-  "updated": "2026-12-11 02:14:12",
+  "updated": "2026-12-11 07:38:41",
   "pools": {
     "4k": {
-      "count": 0,
-      "path": "",
-      "reason": "证据不足（需 >= 1 站）"
+      "count": 1,
+      "path": "output/quality/subscribe_4k.json",
+      "evidence_sample": [
+        {
+          "name": "影视 • 巨量",
+          "evidence": "4k"
+        }
+      ]
     },
     "1080p": {
       "count": 2,
@@ -21,14 +26,9 @@
       ]
     },
     "720p": {
-      "count": 1,
-      "path": "output/quality/subscribe_720p.json",
-      "evidence_sample": [
-        {
-          "name": "💕 量子 ",
-          "evidence": "720"
-        }
-      ]
+      "count": 0,
+      "path": "",
+      "reason": "证据不足（需 >= 1 站）"
     },
     "sd": {
       "count": 0,

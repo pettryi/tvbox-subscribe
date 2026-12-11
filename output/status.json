@@ -1,11 +1,11 @@
 {
-  "updated": "2026-12-11 02:14:12",
+  "updated": "2026-12-11 07:38:41",
   "totals": {
     "candidate_roots": 40,
-    "expanded_sites": 1275,
-    "alive": 1076,
-    "normal_alive": 975,
-    "adult_all": 125,
+    "expanded_sites": 1290,
+    "alive": 1081,
+    "normal_alive": 982,
+    "adult_all": 126,
     "adult_alive": 46,
     "crawler_alive": 0,
     "crawler_restored": 0
@@ -18,234 +18,198 @@
     "empty": 0,
     "crawler": 0,
     "home_visible_pool": 67,
-    "excluded_spider": 877,
+    "excluded_spider": 882,
     "filters": {
       "min_probe_kind": "vod",
       "max_latency_ms": 3000
     }
   },
   "latency_ms": {
-    "p50": 40,
-    "p90": 1839,
-    "max": 90883,
-    "under_1s": 897,
-    "under_3s": 994,
-    "over_3s": 82
+    "p50": 57,
+    "p90": 3114,
+    "max": 93785,
+    "under_1s": 811,
+    "under_3s": 969,
+    "over_3s": 112
   },
   "rank": [
     {
-      "name": "🍁虎牙采集🍁|cdn2020",
-      "latency_ms": 47,
+      "name": "影视 | 率率[直连]",
+      "latency_ms": 50,
       "kind": "vod",
       "home_visible": true
     },
     {
       "name": "索尼┃资源",
-      "latency_ms": 77,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "🍁金鹰采集🍁|cdn2020",
-      "latency_ms": 79,
+      "latency_ms": 53,
       "kind": "vod",
       "home_visible": true
     },
     {
       "name": "💖分享最大",
-      "latency_ms": 91,
+      "latency_ms": 66,
       "kind": "vod",
       "home_visible": true
     },
     {
-      "name": "❤无尽资源",
-      "latency_ms": 101,
+      "name": "🍁金鹰采集🍁|cdn2020",
+      "latency_ms": 87,
       "kind": "vod",
       "home_visible": true
     },
     {
-      "name": "️天堂┃采集",
-      "latency_ms": 102,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "❤ikun资源",
-      "latency_ms": 111,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "光速资源(切)",
-      "latency_ms": 112,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "🍀┃非凡┃资源",
-      "latency_ms": 114,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "💖分享U|酷",
-      "latency_ms": 134,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "天涯资源┃刺桐",
-      "latency_ms": 135,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "影视 | 非凡[直连]",
-      "latency_ms": 143,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "影视 • 尤酷[直连]",
-      "latency_ms": 162,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "👖裤佬丨极速丨采集",
-      "latency_ms": 163,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "百度",
-      "latency_ms": 179,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "天堂资源┃刺桐",
-      "latency_ms": 183,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "闪电资源(切)",
-      "latency_ms": 198,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "丫丫资源┃刺桐",
-      "latency_ms": 199,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "❤闪电资源",
-      "latency_ms": 217,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "无尽资源┃刺桐",
-      "latency_ms": 217,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "影视 | 天涯",
-      "latency_ms": 218,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "👖裤佬丨4K丨采集",
-      "latency_ms": 226,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "牛牛资源┃刺桐",
-      "latency_ms": 247,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "优质资源┃刺桐",
-      "latency_ms": 255,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "OK资源┃刺桐",
-      "latency_ms": 268,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "影视 | 率率[直连]",
-      "latency_ms": 270,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "👑新版：link3.cc/2150",
-      "latency_ms": 270,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "❤新浪资源",
-      "latency_ms": 271,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "影视 | 电影天堂",
-      "latency_ms": 293,
+      "name": "❤光速资源",
+      "latency_ms": 108,
       "kind": "vod",
       "home_visible": true
     },
     {
       "name": "❤ckzy",
-      "latency_ms": 302,
+      "latency_ms": 129,
       "kind": "vod",
       "home_visible": true
     },
     {
-      "name": "💝分享高清",
-      "latency_ms": 302,
+      "name": "👖裤佬丨极速丨采集",
+      "latency_ms": 136,
       "kind": "vod",
       "home_visible": true
     },
     {
-      "name": "魔都动漫┃刺桐",
-      "latency_ms": 304,
+      "name": "光速资源(切)",
+      "latency_ms": 144,
       "kind": "vod",
       "home_visible": true
     },
     {
-      "name": "影视 | 建安",
-      "latency_ms": 324,
+      "name": "💖分享U|酷",
+      "latency_ms": 159,
       "kind": "vod",
       "home_visible": true
     },
     {
-      "name": "更新公告",
-      "latency_ms": 350,
+      "name": "❤ikun资源",
+      "latency_ms": 169,
       "kind": "vod",
       "home_visible": true
     },
     {
-      "name": "🍊柚子资源",
-      "latency_ms": 401,
+      "name": "❤无尽资源",
+      "latency_ms": 181,
       "kind": "vod",
       "home_visible": true
     },
     {
-      "name": "👖裤佬丨暴风丨采集",
-      "latency_ms": 405,
+      "name": "影视 | 非凡[直连]",
+      "latency_ms": 183,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "🍀┃非凡┃资源",
+      "latency_ms": 187,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "🥗┃非凡┃资源",
+      "latency_ms": 190,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "🏄🏻┃新浪┃资源",
+      "latency_ms": 218,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "❤闪电资源",
+      "latency_ms": 247,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "闪电资源(切)",
+      "latency_ms": 248,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "百度",
+      "latency_ms": 250,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "️天堂┃采集",
+      "latency_ms": 253,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "天涯资源┃刺桐",
+      "latency_ms": 261,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "👖裤佬丨4K丨采集",
+      "latency_ms": 262,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "OK资源┃刺桐",
+      "latency_ms": 263,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "影视 | 天涯",
+      "latency_ms": 273,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "丫丫资源┃刺桐",
+      "latency_ms": 273,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "天堂资源┃刺桐",
+      "latency_ms": 297,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "影视 • 无尽",
+      "latency_ms": 299,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "💕 索尼资源 ",
+      "latency_ms": 335,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "牛牛资源┃刺桐",
+      "latency_ms": 345,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "影视 • 尤酷[直连]",
+      "latency_ms": 349,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "樱花资源┃刺桐",
+      "latency_ms": 378,
       "kind": "vod",
       "home_visible": true
     },
@@ -256,150 +220,186 @@
       "home_visible": true
     },
     {
-      "name": "樱花资源┃刺桐",
-      "latency_ms": 423,
+      "name": "影视 | 建安",
+      "latency_ms": 430,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "🍁虎牙采集🍁|cdn2020",
+      "latency_ms": 482,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "优质资源┃刺桐",
+      "latency_ms": 485,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "❤新浪资源",
+      "latency_ms": 489,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "🍊柚子资源",
+      "latency_ms": 496,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "👖裤佬丨暴风丨采集",
+      "latency_ms": 509,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "更新公告",
+      "latency_ms": 526,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "影视 | 电影天堂",
+      "latency_ms": 537,
       "kind": "vod",
       "home_visible": true
     },
     {
       "name": "🌪️暴风影音",
-      "latency_ms": 425,
+      "latency_ms": 567,
       "kind": "vod",
       "home_visible": true
     },
     {
       "name": "影视 | 暴風[直连]",
-      "latency_ms": 426,
+      "latency_ms": 614,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "💝分享高清",
+      "latency_ms": 645,
       "kind": "vod",
       "home_visible": true
     },
     {
       "name": "🕹️淘片┃采集",
-      "latency_ms": 427,
+      "latency_ms": 653,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "影视 • 魔都",
+      "latency_ms": 672,
       "kind": "vod",
       "home_visible": true
     },
     {
       "name": "速博资源┃刺桐",
-      "latency_ms": 433,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "💕 索尼资源 ",
-      "latency_ms": 434,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "🏄🏻┃新浪┃资源",
-      "latency_ms": 571,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "❤光速资源",
-      "latency_ms": 596,
+      "latency_ms": 699,
       "kind": "vod",
       "home_visible": true
     },
     {
       "name": "猫眼资源┃刺桐",
-      "latency_ms": 641,
+      "latency_ms": 708,
       "kind": "vod",
       "home_visible": true
     },
     {
       "name": "最大资源┃刺桐",
-      "latency_ms": 671,
+      "latency_ms": 743,
       "kind": "vod",
       "home_visible": true
     },
     {
       "name": "💝分享猫眼",
-      "latency_ms": 737,
+      "latency_ms": 907,
       "kind": "vod",
       "home_visible": true
     },
     {
-      "name": "非凡┃影视",
-      "latency_ms": 789,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "影剧资源┃刺桐",
-      "latency_ms": 866,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "影视 | 量子[直连]",
-      "latency_ms": 877,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "👖裤佬丨爬虫丨影视",
-      "latency_ms": 887,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "👖裤佬丨天堂丨采集",
-      "latency_ms": 1101,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "💝分享热播",
-      "latency_ms": 1178,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "🥗┃非凡┃资源",
-      "latency_ms": 1233,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "👖裤佬丨如意丨采集",
-      "latency_ms": 1327,
-      "kind": "vod",
-      "home_visible": true
-    },
-    {
-      "name": "影视 • 星光4K[直连]",
-      "latency_ms": 1396,
+      "name": "👑新版：link3.cc/2150",
+      "latency_ms": 947,
       "kind": "vod",
       "home_visible": true
     },
     {
       "name": "💖分享卫士",
-      "latency_ms": 1688,
+      "latency_ms": 947,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "👖裤佬丨爬虫丨影视",
+      "latency_ms": 1094,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "👖裤佬丨天堂丨采集",
+      "latency_ms": 1179,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "非凡",
+      "latency_ms": 1216,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "影视 | 量子[直连]",
+      "latency_ms": 1329,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "影视 • 巨量",
+      "latency_ms": 1344,
       "kind": "vod",
       "home_visible": true
     },
     {
       "name": "茅台资源┃刺桐",
-      "latency_ms": 1729,
+      "latency_ms": 1463,
       "kind": "vod",
       "home_visible": true
     },
     {
-      "name": "💝分享迷你",
-      "latency_ms": 1921,
+      "name": "👖裤佬丨iQiYi丨影视",
+      "latency_ms": 1491,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "👖裤佬丨如意丨采集",
+      "latency_ms": 1647,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "💝分享热播",
+      "latency_ms": 1686,
+      "kind": "vod",
+      "home_visible": true
+    },
+    {
+      "name": "影视 • 星光4K[直连]",
+      "latency_ms": 1686,
       "kind": "vod",
       "home_visible": true
     }
   ],
   "probe": {
-    "alive": 116,
-    "dead": 199,
-    "uncertain": 960,
-    "probation": 3,
-    "excluded": 196,
+    "alive": 117,
+    "dead": 209,
+    "uncertain": 964,
+    "probation": 7,
+    "excluded": 202,
     "watch": 0,
     "out": 0,
     "recovered": 0
@@ -412,62 +412,64 @@
   "quality": {
     "enriched_by_play_verify": 0,
     "tier_counts": {
-      "4k": 2,
-      "720p": 2,
-      "1080p": 3
+      "720p": 4,
+      "1080p": 3,
+      "sd": 6,
+      "4k": 1
     },
     "pools": {
-      "4k": 0,
+      "4k": 1,
       "1080p": 2,
-      "720p": 1,
+      "720p": 0,
       "sd": 0
     }
   },
   "scripts": {
-    "pins": 29,
+    "pins": 32,
     "unified": 0,
     "inherited": 35,
     "dropped": 0,
-    "checked": 864
+    "checked": 914
   },
   "tls_insecure_hosts": [
-    "118.89.172.248",
     "api.apilyzy.com",
     "bttcj.com",
     "caiji.kczyapi.com",
     "haiwaikan.com",
     "kuaikan-api.com",
+    "v.rbotv.cn",
     "wmcj8.com",
     "www.afasu.com",
     "www.feisuzyapi.com",
     "www.heimuer.tv",
     "xn--dkw0c.v.nxog.top",
-    "xn--sss604efuw.top"
+    "xn--s6wu47g.u.xn--dkw.xn--6qq986b3xl",
+    "xn--s6wu47g.v.nxog.top"
   ],
-  "tls_insecure_count": 12,
+  "tls_insecure_count": 13,
   "tls_verify": true,
   "guard": {
     "aborted": false,
     "reasons": [],
     "counts": {
       "main": 59,
-      "all": 796
+      "all": 833
     },
     "previous": {
       "main": 59,
-      "all": 793
+      "all": 796
     },
     "ratio": 0.8,
-    "checked_at": "2026-12-11 02:14:12"
+    "checked_at": "2026-12-11 07:38:41"
   },
   "mirrors": {
     "enabled": true,
     "checked": 24,
-    "reachable": 7,
-    "failed": 17
+    "reachable": 13,
+    "failed": 11
   },
   "clients": {
-    "updated": "2026-12-11 02:14:12",
+    "updated": "2026-12-11 07:38:41",
     "clients": {
       "tvbox": {
         "recommended": "output/clients/tvbox/video-recommended.json",
@@ -492,9 +494,9 @@
     },
     "_note": "同一批测活结果派生；未做真机兼容测试",
     "catvod": {
-      "groups": 20,
-      "sites": 27,
-      "skipped_no_spider_jar": 769
+      "groups": 19,
+      "sites": 26,
+      "skipped_no_spider_jar": 807
     }
   }
 }
