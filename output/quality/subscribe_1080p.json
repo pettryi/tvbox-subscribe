@@ -144,19 +144,12 @@
         "电影/悬疑片",
         "电影/纪录片"
       ]
-    },
-    {
-      "key": "迷你",
-      "name": "💝分享迷你",
-      "type": 1,
-      "api": "http://qp.69mini.com/api.php/provide/vod/",
-      "playUrl": "json:http://103.236.72.166:188/api/?key=veniDOaEzSzIThZsyb&url="
     }
   ],
   "_maintainer": {
     "quality": "1080p",
-    "site_count": 3,
-    "updated": "2026-12-10 16:46:58",
+    "site_count": 2,
+    "updated": "2026-12-11 01:34:40",
     "evidence": "响应标注/播放抽查；非逐帧测分辨率"
   }
 }
