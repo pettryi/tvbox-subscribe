@@ -19,6 +19,12 @@
   "jar_base_url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/",
   "jar_pin_md5": true,
   "drop_sites_missing_class": true,
+  "drop_csp_api_classes": ["Movie2"],
+  "drop_csp_without_jar": true,
+  "external_jar_md5_fixes": {
+    "a857d2c26e967488b422d536d145fe1f": "b6c28db3ed75438481f2fbae81a58428",
+    "a108d5e5b4588a469116d1fa5b9cdeca": "51c3f0fdf9f577fde3339a0adc818e1a"
+  },
   "main_min_probe_kind": "vod",
   "main_max_latency_ms": 3000,
   "speed_report": true,

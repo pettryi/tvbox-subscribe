@@ -659,6 +659,68 @@ class TestJarHosting(unittest.TestCase):
         self.assertEqual(st["jar_dropped"], 1)
         self.assertEqual(len(st["class_missing"]), 1)
 
+    def test_external_jar_md5_fixed(self):
+        """外部 jar 声明 md5 过期时按实测修正表改写，避免客户端拒载。"""
+        cfg = dict(self.CFG, external_jar_md5_fixes={"oldmd5": "newmd5"})
+        s = {"key": "k", "name": "n", "type": 3, "api": "csp_Good",
+             "jar": "https://cdn.example.com/dongli.jar;md5;oldmd5"}
+        st, _ = app._host_site_jar(s, cfg, self.MANIFEST)
+        self.assertEqual(st, "skipped")
+        self.assertEqual(s["jar"], "https://cdn.example.com/dongli.jar;md5;newmd5")
+
+    def test_external_jar_unmapped_md5_untouched(self):
+        """不在修正表里的外部 jar md5 保持原样。"""
+        cfg = dict(self.CFG, external_jar_md5_fixes={"oldmd5": "newmd5"})
+        s = {"key": "k", "name": "n", "type": 3, "api": "csp_Good",
+             "jar": "https://cdn.example.com/x.jar;md5;other"}
+        app._host_site_jar(s, cfg, self.MANIFEST)
+        self.assertEqual(s["jar"], "https://cdn.example.com/x.jar;md5;other")
+
+    def test_prepare_drops_csp_without_jar(self):
+        """csp_ 站无任何 jar/spider 引用时必然加载失败，应剔除。"""
+        cfg = dict(self.CFG, drop_csp_without_jar=True,
+                   drop_csp_api_classes=[], host_relative_jars=False)
+        sites = [
+            {"key": "a", "name": "无jar", "type": 3, "api": "csp_PanTaFishGuard"},
+            {"key": "b", "name": "有外部jar", "type": 3, "api": "csp_AiWan",
+             "jar": "https://cdn.example.com/d.jar;md5;abc"},
+            {"key": "c", "name": "js站", "type": 3,
+             "api": "https://cdn.example.com/x.js"},
+        ]
+        kept, st = app._prepare_sites_for_output(sites, cfg)
+        names = [s["name"] for s in kept]
+        self.assertNotIn("无jar", names)
+        self.assertIn("有外部jar", names)
+        self.assertIn("js站", names, "js 站不依赖 jar，不能被误删")
+        self.assertEqual(st["csp_drop"], 1)
+
+    def test_prepare_drops_blacklisted_csp_class(self):
+        """类名黑名单剔除外部 jar 已 404 的站，但不能误伤其他 csp_ 站。"""
+        cfg = dict(self.CFG, drop_csp_api_classes=["Movie2"],
+                   drop_csp_without_jar=True, host_relative_jars=False)
+        sites = [
+            {"key": "a", "name": "咕噜", "type": 3, "api": "csp_Movie2",
+             "jar": "http://www.wya6.cn/tz/wyog.php"},
+            {"key": "b", "name": "正常", "type": 3, "api": "csp_AiWan",
+             "jar": "https://cdn.example.com/d.jar;md5;abc"},
+        ]
+        kept, st = app._prepare_sites_for_output(sites, cfg)
+        self.assertEqual([s["name"] for s in kept], ["正常"])
+        self.assertEqual(st["csp_drop"], 1)
+        self.assertIn("Movie2", st["csp_dropped"][0])
+
+    def test_prepare_external_md5_fixed_counted(self):
+        """外部 jar md5 修正要能在统计里体现，便于运行时核对。"""
+        cfg = dict(self.CFG, host_relative_jars=True,
+                   external_jar_md5_fixes={"oldmd5": "newmd5"},
+                   drop_csp_without_jar=True, drop_csp_api_classes=[])
+        sites = [{"key": "a", "name": "修md5", "type": 3, "api": "csp_Good",
+                  "jar": "https://cdn.example.com/x.jar;md5;oldmd5"}]
+        kept, st = app._prepare_sites_for_output(sites, cfg)
+        self.assertEqual(len(kept), 1)
+        self.assertIn(";md5;newmd5", kept[0]["jar"])
+        self.assertEqual(st["external_md5_fixed"], 1)
+
     def test_real_manifest_loads(self):
         """仓库自带的 jar_manifest.json 必须可解析且每个 jar 有 md5 与类。"""
         if not os.path.exists("jar_manifest.json"):

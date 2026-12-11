@@ -72,6 +72,15 @@ DEFAULTS = {
     "jar_pin_md5": True,
     # 剔除 jar 内不存在对应 csp 类的站点（上游 jar 本身就没有此类，点了必然报错）
     "drop_sites_missing_class": True,
+    # 按 csp_ 类名剔除：外部 jar 404 / 上游已废，实测确认后写进名单
+    # （例如 Movie2 引用 www.wya6.cn/tz/wyog.php，3 次实测均 404）
+    "drop_csp_api_classes": [],
+    # csp_ 站完全没有 jar/spider/spiderUrl 引用时必然加载失败：
+    # 顶层 spider 已清空，客户端找不到类。实测后默认剔除。
+    "drop_csp_without_jar": True,
+    # 外部 jar 声明的 md5 已过期时按实测值修正（旧 md5 → 实测 md5）：
+    # md5 不符客户端会直接拒载；修 md5 比删站损失小。
+    "external_jar_md5_fixes": {},
     "main_min_probe_kind": "vod",
     "main_max_latency_ms": 3000,
     "keep_lives": True,
@@ -1402,7 +1411,13 @@ def _host_site_jar(site, cfg, manifest):
     path, declared_md5 = _split_jar_ref(ref)
     if not _spider_is_relative(path):
         # 生效的是外部绝对 jar（已验证可达），保留不动；
-        # 但同站残留的相对 spider/spiderUrl 仍会 404，必须清掉。
+        # 但声明的 md5 可能已经过期（实测 3 次一致但与声明不符），
+        # 客户端会因此拒载——按核查过的修正表换成实测值。
+        fixes = cfg.get("external_jar_md5_fixes") or {}
+        fixed = str(fixes.get(declared_md5) or "").strip()
+        if fixed and declared_md5:
+            site[key] = "%s;md5;%s" % (path, fixed)
+        # 同站残留的相对 spider/spiderUrl 仍会 404，必须清掉。
         for other in ("spider", "spiderUrl"):
             if other == key or not site.get(other):
                 continue
@@ -1563,7 +1578,8 @@ def _prepare_sites_for_output(sites, cfg):
     stats = {"fake_sites": [], "spider_stripped": 0, "spider_relative": 0,
              "csp_key_renamed": 0, "fake_dropped": 0, "key_deduped": 0,
              "crawler_kept": 0, "jar_hosted": 0, "jar_unhosted": [],
-             "class_missing": [], "jar_dropped": 0}
+             "class_missing": [], "jar_dropped": 0,
+             "csp_dropped": [], "csp_drop": 0, "external_md5_fixed": 0}
     manifest = load_jar_manifest(cfg) if cfg.get("host_relative_jars", True) else {}
     kept = []
     seen = set()
@@ -1581,7 +1597,26 @@ def _prepare_sites_for_output(sites, cfg):
                 stats["spider_relative"] += 1
         elif _site_needs_jar(s):
             # 真爬虫源：相对 jar 改写为本仓绝对 URL；jar 内无对应类则剔除该站。
+            cls_name = _csp_class_name(s.get("api"))
+            drop_classes = {str(x) for x in (cfg.get("drop_csp_api_classes") or [])}
+            if cls_name and cls_name in drop_classes:
+                # 外部 jar 实测 404 / 上游已废，类名级黑名单直接剔除
+                stats["csp_dropped"].append("%s→%s" % (str(s.get("name") or ""), cls_name))
+                stats["csp_drop"] += 1
+                continue
+            if (cls_name and cfg.get("drop_csp_without_jar", True)
+                    and not _site_jar_ref(s)[1]):
+                # 顶层 spider 已清空，csp_ 站无任何 jar 引用时客户端无类可加载
+                stats["csp_dropped"].append("%s→%s(无jar)" % (str(s.get("name") or ""), cls_name))
+                stats["csp_drop"] += 1
+                continue
+            before_ref = _site_jar_ref(s)[1]
+            before_md5 = _split_jar_ref(before_ref)[1]
             status, detail = _host_site_jar(s, cfg, manifest)
+            after_md5 = _split_jar_ref(_site_jar_ref(s)[1])[1]
+            if (before_md5 and after_md5 and before_md5 != after_md5
+                    and before_ref.startswith(("http://", "https://"))):
+                stats["external_md5_fixed"] += 1
             if status == "ok":
                 stats["jar_hosted"] += 1
                 stats["crawler_kept"] += 1
