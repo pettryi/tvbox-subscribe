@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-11 07:38:41",
+  "updated": "2026-12-12 01:32:42",
   "pools": {
     "4k": {
       "count": 1,
@@ -16,12 +16,12 @@
       "path": "output/quality/subscribe_1080p.json",
       "evidence_sample": [
         {
-          "name": "🍊柚子资源",
-          "evidence": "1080"
-        },
-        {
           "name": "🕹️淘片┃采集",
           "evidence": "FHD"
+        },
+        {
+          "name": "🍊柚子资源",
+          "evidence": "1080"
         }
       ]
     },
