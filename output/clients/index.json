@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-13 01:44:30",
+  "updated": "2026-12-14 01:38:21",
   "clients": {
     "tvbox": {
       "recommended": "output/clients/tvbox/video-recommended.json",
@@ -24,8 +24,8 @@
   },
   "_note": "同一批测活结果派生；未做真机兼容测试",
   "catvod": {
-    "groups": 25,
-    "sites": 33,
-    "skipped_no_spider_jar": 826
+    "groups": 20,
+    "sites": 27,
+    "skipped_no_spider_jar": 760
   }
 }
