@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-15 01:39:44",
+  "updated": "2026-12-17 01:03:10",
   "verified": true,
   "items": [
     {
@@ -11,24 +11,24 @@
           "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/subscribe.json",
           "reachable": true,
           "status": 200,
-          "latency_ms": 108,
-          "checked_at": "2026-12-15 01:39:44"
+          "latency_ms": 82,
+          "checked_at": "2026-12-17 01:03:10"
         },
         {
           "channel": "ghproxy",
           "url": "https://ghproxy.net/https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/subscribe.json",
           "reachable": false,
           "status": 0,
-          "latency_ms": 3241,
-          "checked_at": "2026-12-15 01:39:47"
+          "latency_ms": 3034,
+          "checked_at": "2026-12-17 01:03:13"
         },
         {
           "channel": "jsdelivr",
           "url": "https://cdn.jsdelivr.net/gh/pettryi/tvbox-subscribe@main/output/subscribe.json",
           "reachable": true,
           "status": 200,
-          "latency_ms": 429,
-          "checked_at": "2026-12-15 01:39:44"
+          "latency_ms": 547,
+          "checked_at": "2026-12-17 01:03:10"
         }
       ],
       "verified": true,
@@ -43,24 +43,24 @@
           "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/subscribe_all.json",
           "reachable": true,
           "status": 200,
-          "latency_ms": 121,
-          "checked_at": "2026-12-15 01:39:44"
+          "latency_ms": 82,
+          "checked_at": "2026-12-17 01:03:10"
         },
         {
           "channel": "ghproxy",
           "url": "https://ghproxy.net/https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/subscribe_all.json",
           "reachable": false,
           "status": 0,
-          "latency_ms": 3204,
-          "checked_at": "2026-12-15 01:39:47"
+          "latency_ms": 3010,
+          "checked_at": "2026-12-17 01:03:13"
         },
         {
           "channel": "jsdelivr",
           "url": "https://cdn.jsdelivr.net/gh/pettryi/tvbox-subscribe@main/output/subscribe_all.json",
           "reachable": true,
           "status": 200,
-          "latency_ms": 511,
-          "checked_at": "2026-12-15 01:39:45"
+          "latency_ms": 559,
+          "checked_at": "2026-12-17 01:03:11"
         }
       ],
       "verified": true,
@@ -75,24 +75,24 @@
           "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/subscribe_tv.json",
           "reachable": true,
           "status": 200,
-          "latency_ms": 85,
-          "checked_at": "2026-12-15 01:39:44"
+          "latency_ms": 93,
+          "checked_at": "2026-12-17 01:03:11"
         },
         {
           "channel": "ghproxy",
           "url": "https://ghproxy.net/https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/subscribe_tv.json",
           "reachable": false,
           "status": 0,
-          "latency_ms": 3206,
-          "checked_at": "2026-12-15 01:39:48"
+          "latency_ms": 3010,
+          "checked_at": "2026-12-17 01:03:14"
         },
         {
           "channel": "jsdelivr",
           "url": "https://cdn.jsdelivr.net/gh/pettryi/tvbox-subscribe@main/output/subscribe_tv.json",
           "reachable": true,
           "status": 200,
-          "latency_ms": 356,
-          "checked_at": "2026-12-15 01:39:45"
+          "latency_ms": 322,
+          "checked_at": "2026-12-17 01:03:11"
         }
       ],
       "verified": true,
@@ -107,24 +107,24 @@
           "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/quality/subscribe_4k.json",
           "reachable": true,
           "status": 200,
-          "latency_ms": 107,
-          "checked_at": "2026-12-15 01:39:45"
+          "latency_ms": 94,
+          "checked_at": "2026-12-17 01:03:11"
         },
         {
           "channel": "ghproxy",
           "url": "https://ghproxy.net/https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/quality/subscribe_4k.json",
           "reachable": false,
           "status": 0,
-          "latency_ms": 3207,
-          "checked_at": "2026-12-15 01:39:48"
+          "latency_ms": 3007,
+          "checked_at": "2026-12-17 01:03:14"
         },
         {
           "channel": "jsdelivr",
           "url": "https://cdn.jsdelivr.net/gh/pettryi/tvbox-subscribe@main/output/quality/subscribe_4k.json",
           "reachable": true,
           "status": 200,
-          "latency_ms": 357,
-          "checked_at": "2026-12-15 01:39:47"
+          "latency_ms": 374,
+          "checked_at": "2026-12-17 01:03:13"
         }
       ],
       "verified": true,
@@ -139,24 +139,24 @@
           "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/quality/subscribe_1080p.json",
           "reachable": true,
           "status": 200,
-          "latency_ms": 104,
-          "checked_at": "2026-12-15 01:39:47"
+          "latency_ms": 93,
+          "checked_at": "2026-12-17 01:03:13"
         },
         {
           "channel": "ghproxy",
           "url": "https://ghproxy.net/https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/quality/subscribe_1080p.json",
           "reachable": false,
           "status": 0,
-          "latency_ms": 3208,
-          "checked_at": "2026-12-15 01:39:51"
+          "latency_ms": 3009,
+          "checked_at": "2026-12-17 01:03:16"
         },
         {
           "channel": "jsdelivr",
           "url": "https://cdn.jsdelivr.net/gh/pettryi/tvbox-subscribe@main/output/quality/subscribe_1080p.json",
           "reachable": true,
           "status": 200,
-          "latency_ms": 493,
-          "checked_at": "2026-12-15 01:39:48"
+          "latency_ms": 507,
+          "checked_at": "2026-12-17 01:03:14"
         }
       ],
       "verified": true,
@@ -171,24 +171,24 @@
           "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/clients/tvbox/video-recommended.json",
           "reachable": true,
           "status": 200,
-          "latency_ms": 88,
-          "checked_at": "2026-12-15 01:39:48"
+          "latency_ms": 84,
+          "checked_at": "2026-12-17 01:03:14"
         },
         {
           "channel": "ghproxy",
           "url": "https://ghproxy.net/https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/clients/tvbox/video-recommended.json",
           "reachable": false,
           "status": 0,
-          "latency_ms": 3217,
-          "checked_at": "2026-12-15 01:39:51"
+          "latency_ms": 3008,
+          "checked_at": "2026-12-17 01:03:17"
         },
         {
           "channel": "jsdelivr",
           "url": "https://cdn.jsdelivr.net/gh/pettryi/tvbox-subscribe@main/output/clients/tvbox/video-recommended.json",
           "reachable": true,
           "status": 200,
-          "latency_ms": 363,
-          "checked_at": "2026-12-15 01:39:48"
+          "latency_ms": 437,
+          "checked_at": "2026-12-17 01:03:14"
         }
       ],
       "verified": true,
@@ -203,24 +203,24 @@
           "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/clients/yingcang/video-recommended.json",
           "reachable": true,
           "status": 200,
-          "latency_ms": 131,
-          "checked_at": "2026-12-15 01:39:48"
+          "latency_ms": 78,
+          "checked_at": "2026-12-17 01:03:14"
         },
         {
           "channel": "ghproxy",
           "url": "https://ghproxy.net/https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/clients/yingcang/video-recommended.json",
           "reachable": false,
           "status": 0,
-          "latency_ms": 3216,
-          "checked_at": "2026-12-15 01:39:52"
+          "latency_ms": 3009,
+          "checked_at": "2026-12-17 01:03:17"
         },
         {
           "channel": "jsdelivr",
           "url": "https://cdn.jsdelivr.net/gh/pettryi/tvbox-subscribe@main/output/clients/yingcang/video-recommended.json",
           "reachable": true,
           "status": 200,
-          "latency_ms": 428,
-          "checked_at": "2026-12-15 01:39:49"
+          "latency_ms": 279,
+          "checked_at": "2026-12-17 01:03:15"
         }
       ],
       "verified": true,
@@ -235,24 +235,24 @@
           "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/clients/fongmi/video-recommended.json",
           "reachable": true,
           "status": 200,
-          "latency_ms": 102,
-          "checked_at": "2026-12-15 01:39:49"
+          "latency_ms": 96,
+          "checked_at": "2026-12-17 01:03:15"
         },
         {
           "channel": "ghproxy",
           "url": "https://ghproxy.net/https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/clients/fongmi/video-recommended.json",
           "reachable": false,
           "status": 0,
-          "latency_ms": 3204,
-          "checked_at": "2026-12-15 01:39:52"
+          "latency_ms": 3009,
+          "checked_at": "2026-12-17 01:03:18"
         },
         {
           "channel": "jsdelivr",
           "url": "https://cdn.jsdelivr.net/gh/pettryi/tvbox-subscribe@main/output/clients/fongmi/video-recommended.json",
           "reachable": true,
           "status": 200,
-          "latency_ms": 427,
-          "checked_at": "2026-12-15 01:39:51"
+          "latency_ms": 490,
+          "checked_at": "2026-12-17 01:03:17"
         }
       ],
       "verified": true,
