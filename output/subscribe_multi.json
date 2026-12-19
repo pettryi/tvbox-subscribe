@@ -21,10 +21,6 @@
       "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/quality/subscribe_1080p.json"
     },
     {
-      "name": "画质池 720P",
-      "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/quality/subscribe_720p.json"
-    },
-    {
       "name": "客户端 tvbox",
       "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/clients/tvbox/video-recommended.json"
     },
@@ -41,6 +37,6 @@
       "url": "https://raw.githubusercontent.com/pettryi/tvbox-subscribe/main/output/clients/ok/video-recommended.json"
     }
   ],
-  "_generated": "2026-12-18 01:02:08",
+  "_generated": "2026-12-19 01:03:04",
   "_note": "多仓索引；单仓内容由同一批测活结果生成"
 }
