@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-20 00:55:49",
+  "updated": "2026-12-21 01:25:15",
   "pools": {
     "4k": {
       "count": 1,
@@ -12,12 +12,24 @@
       ]
     },
     "1080p": {
-      "count": 2,
+      "count": 5,
       "path": "output/quality/subscribe_1080p.json",
       "evidence_sample": [
         {
+          "name": "U酷┃资源",
+          "evidence": "1080P"
+        },
+        {
+          "name": "影视 • 尤酷[直连]",
+          "evidence": "1080P"
+        },
+        {
           "name": "🕹️淘片┃采集",
           "evidence": "FHD"
+        },
+        {
+          "name": "💝分享迷你",
+          "evidence": "1080P"
         },
         {
           "name": "DD┃资源",
@@ -26,9 +38,14 @@
       ]
     },
     "720p": {
-      "count": 0,
-      "path": "",
-      "reason": "证据不足（需 >= 1 站）"
+      "count": 1,
+      "path": "output/quality/subscribe_720p.json",
+      "evidence_sample": [
+        {
+          "name": "💕 量子 ",
+          "evidence": "720"
+        }
+      ]
     },
     "sd": {
       "count": 0,
