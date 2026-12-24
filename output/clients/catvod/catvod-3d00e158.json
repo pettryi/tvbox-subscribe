@@ -73,11 +73,11 @@
         ],
         "url_key": "csp_wogg1",
         "threadinfo": {
-          "chunksize": 240,
+          "chunksize": 253,
           "threads": 16
         }
       },
-      "spider": "https://ncstatic-file.clewm.net/rsrc/2026/1122/22/2062a4fae276455781c8fecdc35bb5c1.png;md5;1c9f4de0a26ff7ebe4cfc4b2217a7c01"
+      "spider": "https://ncstatic-file.clewm.net/rsrc/2026/1223/21/076cf02227294fb0900b2b36c504f20b.png;md5;e07913801b0bcb905f54fcfedb255d6f"
     }
   ]
 }
