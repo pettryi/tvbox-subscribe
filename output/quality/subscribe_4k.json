@@ -60,6 +60,13 @@
   ],
   "sites": [
     {
+      "key": "迷你",
+      "name": "💝分享迷你",
+      "type": 1,
+      "api": "http://qp.69mini.com/api.php/provide/vod/",
+      "playUrl": "json:http://103.236.72.166:188/api/?key=veniDOaEzSzIThZsyb&url="
+    },
+    {
       "key": "juliang",
       "name": "影视 • 巨量",
       "type": 1,
@@ -72,8 +79,8 @@
   ],
   "_maintainer": {
     "quality": "4k",
-    "site_count": 1,
-    "updated": "2026-12-26 05:25:31",
+    "site_count": 2,
+    "updated": "2026-12-27 05:09:54",
     "evidence": "响应标注/播放抽查；非逐帧测分辨率"
   }
 }
