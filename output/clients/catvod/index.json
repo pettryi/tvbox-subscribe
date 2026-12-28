@@ -21,19 +21,29 @@
       "jar": "http://xhww.fun:63/小米/qj.jar;md5;8028934b4eaa9daaa68c0c7f1c7ed006"
     },
     {
-      "path": "output/clients/catvod/catvod-2fa006bb.json",
+      "path": "output/clients/catvod/catvod-13c0df8d.json",
       "count": 1,
-      "jar": "https://ghproxy.com/https://raw.githubusercontent.com/yydfys/yydf/main/yydf/AListxy.jar"
-    },
-    {
-      "path": "output/clients/catvod/catvod-13427aac.json",
-      "count": 1,
-      "jar": "https://gh-proxy.org/https://raw.githubusercontent.com/maoystv/TV/refs/heads/master/jar/分享者YD.jar"
+      "jar": "http://150.158.52.248/tgyglib/wp.jar"
     },
     {
       "path": "output/clients/catvod/catvod-411297a1.json",
       "count": 1,
       "jar": "https://yp.wya6.cn/tz/wyby.php;md5;51c3f0fdf9f577fde3339a0adc818e1a"
+    },
+    {
+      "path": "output/clients/catvod/catvod-2fa006bb.json",
+      "count": 1,
+      "jar": "https://ghproxy.com/https://raw.githubusercontent.com/yydfys/yydf/main/yydf/AListxy.jar"
+    },
+    {
+      "path": "output/clients/catvod/catvod-cceeac3a.json",
+      "count": 1,
+      "jar": "https://jihulab.com/duomv/duox/-/raw/main/custom_spider.jar"
+    },
+    {
+      "path": "output/clients/catvod/catvod-13427aac.json",
+      "count": 1,
+      "jar": "https://gh-proxy.org/https://raw.githubusercontent.com/maoystv/TV/refs/heads/master/jar/分享者YD.jar"
     },
     {
       "path": "output/clients/catvod/catvod-cfae7161.json",
@@ -51,6 +61,11 @@
       "jar": "https://gitee.com/zj521jj/little-tiger-spot/raw/master/jar/HubanTC.jar"
     },
     {
+      "path": "output/clients/catvod/catvod-63b3be20.json",
+      "count": 1,
+      "jar": "https://jihulab.com/ymz1231/jar/-/raw/main/xry.jar"
+    },
+    {
       "path": "output/clients/catvod/catvod-3501d90d.json",
       "count": 1,
       "jar": "https://files.zohopublic.com.cn/public/workdrive-public/download/uyv0t678c488189af47bb91dc108484d17431;md5;60a9856a6deb7dcff27f3056626bbb5a"
@@ -66,9 +81,9 @@
       "jar": "https://github.moeyy.xyz/https://raw.githubusercontent.com/CandyMuj/ResourceInterface/main/TVBox/candymuj.jar"
     },
     {
-      "path": "output/clients/catvod/catvod-63b3be20.json",
+      "path": "output/clients/catvod/catvod-1ee193b3.json",
       "count": 1,
-      "jar": "https://jihulab.com/ymz1231/jar/-/raw/main/xry.jar"
+      "jar": "http://oss4liview.moji.com/thd_file/2026/09/11/21bf5077bc286e074ee40ba1d527e814.jpg;md5;bd387114ab7a7078f8ae8f120c733907"
     },
     {
       "path": "output/clients/catvod/catvod-c9baaf16.json",
@@ -76,14 +91,14 @@
       "jar": "https://ncstatic.clewm.net/rsrc/2025/0915/15/e210975c2c794cbc8bb1839b54ac213e.png;md5;939FFBC2941A28CA533F2653FA4B449E"
     },
     {
-      "path": "output/clients/catvod/catvod-dcaa700c.json",
-      "count": 1,
-      "jar": "https://raw.giteeusercontent.com/cttv8/ctyl/raw/master/ys/jar/xqyy.jar"
-    },
-    {
       "path": "output/clients/catvod/catvod-476a25bd.json",
       "count": 1,
       "jar": "https://jihulab.com/zhulr7765/tvbox/-/raw/main/jar/spider.jar"
+    },
+    {
+      "path": "output/clients/catvod/catvod-dcaa700c.json",
+      "count": 1,
+      "jar": "https://raw.giteeusercontent.com/cttv8/ctyl/raw/master/ys/jar/xqyy.jar"
     },
     {
       "path": "output/clients/catvod/catvod-13434125.json",
@@ -91,5 +106,5 @@
       "jar": "https://nos.netease.com/vcloud-statistic/nrtc/afff07ba-f997-427e-a4af-f4ccad891f78.png;md5;ae34b27a6f05ce1dbc413f1615ab1960"
     }
   ],
-  "skipped_no_spider_jar": 757
+  "skipped_no_spider_jar": 756
 }

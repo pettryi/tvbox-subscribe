@@ -78,7 +78,8 @@
           "UC",
           "百度"
         ]
-      }
+      },
+      "spider": "http://150.158.52.248/tgyg/spider.jar"
     }
   ]
 }
