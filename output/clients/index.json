@@ -1,24 +1,24 @@
 {
-  "updated": "2026-12-28 05:41:47",
+  "updated": "2026-12-29 06:46:01",
   "clients": {
     "tvbox": {
       "recommended": "output/clients/tvbox/video-recommended.json",
-      "count": 50,
+      "count": 53,
       "note": "TVBox 单仓兼容；未做真机验证"
     },
     "yingcang": {
       "recommended": "output/clients/yingcang/video-recommended.json",
-      "count": 50,
+      "count": 53,
       "note": "TVBox 单仓兼容；未做真机验证"
     },
     "fongmi": {
       "recommended": "output/clients/fongmi/video-recommended.json",
-      "count": 50,
+      "count": 53,
       "note": "TVBox 单仓兼容；未做真机验证"
     },
     "ok": {
       "recommended": "output/clients/ok/video-recommended.json",
-      "count": 50,
+      "count": 53,
       "note": "TVBox 单仓兼容；未做真机验证"
     }
   },
@@ -26,6 +26,6 @@
   "catvod": {
     "groups": 21,
     "sites": 26,
-    "skipped_no_spider_jar": 756
+    "skipped_no_spider_jar": 779
   }
 }
