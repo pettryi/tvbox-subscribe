@@ -60,16 +60,6 @@
   ],
   "sites": [
     {
-      "key": "蝴蝶",
-      "name": "💝分享蝴蝶",
-      "type": 3,
-      "api": "csp_Xdai",
-      "playerType": 2,
-      "jar": "https://gh-proxy.org/https://raw.githubusercontent.com/maoystv/6/refs/heads/main/jar/fxz250711.jar;md5;9ab53f593c034c2b80cdc9f4c785a6f3",
-      "ext": "7lj763gg0939791h1l239kj0g853i291lik7jk45j8i66j6l46590lkli918523h02826lh29i74948i3116h18kkgii17kki579606ik1h6kjlh2k8l36ll62h11k10g8",
-      "spider": "https://gh-proxy.org/https://raw.githubusercontent.com/maoystv/6/main/分享者0.zip;md5;3c35d19ada4925c45c0c0ea0b1fda9a7"
-    },
-    {
       "key": "柠檬",
       "name": "💝分享柠檬",
       "type": 3,
@@ -77,6 +67,16 @@
       "playerType": 2,
       "jar": "https://gh-proxy.org/https://raw.githubusercontent.com/maoystv/6/refs/heads/main/jar/fxz250711.jar;md5;9ab53f593c034c2b80cdc9f4c785a6f3",
       "ext": "7lj763gg402i7942503g839jg74h8h88highi40799jh6i6k454419l0l5184k0g549h0kg2i01i838i2h42g891lgg1",
+      "spider": "https://gh-proxy.org/https://raw.githubusercontent.com/maoystv/6/main/分享者0.zip;md5;3c35d19ada4925c45c0c0ea0b1fda9a7"
+    },
+    {
+      "key": "蝴蝶",
+      "name": "💝分享蝴蝶",
+      "type": 3,
+      "api": "csp_Xdai",
+      "playerType": 2,
+      "jar": "https://gh-proxy.org/https://raw.githubusercontent.com/maoystv/6/refs/heads/main/jar/fxz250711.jar;md5;9ab53f593c034c2b80cdc9f4c785a6f3",
+      "ext": "7lj763gg0939791h1l239kj0g853i291lik7jk45j8i66j6l46590lkli918523h02826lh29i74948i3116h18kkgii17kki579606ik1h6kjlh2k8l36ll62h11k10g8",
       "spider": "https://gh-proxy.org/https://raw.githubusercontent.com/maoystv/6/main/分享者0.zip;md5;3c35d19ada4925c45c0c0ea0b1fda9a7"
     }
   ]
